@@ -46,7 +46,7 @@
 
     <div style="display:flex; justify-content:space-between; align-items:center;">
 
-    <b style="font-size:16px;">SvB buildings Overview (1961)</b>
+    <b id="panel-title" style="font-size:16px;">SvB buildings Overview (1961)</b>
 
     <div id="panel-toggle" style="
     cursor:pointer;
@@ -157,24 +157,65 @@
 
     </table>
 
+    <div id="selected-building-status" style="
+    margin-top:12px;
+    padding:10px 12px;
+    border-radius:8px;
+    background:#f4f8ff;
+    border:1px solid #d9e6ff;
+    color:#2a3f63;
+    font-size:12px;
+    ">
+      Selected building from dashboard: <b>None</b>
+    </div>
+
     </div>
 
     </div>
     
     <script>
 
+    const energyPanel = document.getElementById("energy-panel");
+    const panelTitle = document.getElementById("panel-title");
     const toggle = document.getElementById("panel-toggle");
     const content = document.getElementById("panel-content");
+    const isEmbedded = window.self !== window.top;
+    const fullPanelTitle = panelTitle.textContent;
+
+    if (isEmbedded) {
+      energyPanel.style.top = "12px";
+      energyPanel.style.left = "12px";
+      energyPanel.style.right = "auto";
+      energyPanel.style.bottom = "auto";
+      energyPanel.style.minWidth = "auto";
+      energyPanel.style.maxWidth = "min(360px, calc(100vw - 24px))";
+      energyPanel.style.padding = "10px 12px";
+      energyPanel.style.background = "rgba(255,255,255,0.95)";
+      energyPanel.style.backdropFilter = "blur(2px)";
+      content.style.maxHeight = "40vh";
+      content.style.overflow = "auto";
+    }
+
+    function setLegendCollapsed(collapsed){
+      content.style.display = collapsed ? "none" : "block";
+      toggle.textContent = collapsed ? "☰" : "✕";
+      toggle.title = collapsed ? "Show legend" : "Hide legend";
+      toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      panelTitle.textContent = collapsed ? "Legend" : fullPanelTitle;
+      panelTitle.style.fontSize = collapsed ? "14px" : "16px";
+
+      if (isEmbedded) {
+        energyPanel.style.padding = collapsed ? "8px 10px" : "10px 12px";
+      }
+    }
 
     toggle.addEventListener("click", function(){
-
-        if(content.style.display === "none"){
-            content.style.display = "block";
-        } else {
-            content.style.display = "none";
-        }
-
+      const isCollapsed = content.style.display === "none";
+      setLegendCollapsed(!isCollapsed);
     });
+
+    // In embedded dashboard mode, keep legend compact by default so it doesn't block the map.
+    setLegendCollapsed(isEmbedded);
 
     </script>
     
@@ -89994,6 +90035,90 @@
       customLibraries,
       configuration
     });
+
+    const selectedBuildingStatus = document.getElementById("selected-building-status");
+    const buildingRecords = (jsonInput.layers && jsonInput.layers[0] && Array.isArray(jsonInput.layers[0].data))
+      ? jsonInput.layers[0].data
+      : [];
+    const buildingLookup = new Map(
+      buildingRecords
+        .filter(item => item && item.uuid)
+        .map(item => [String(item.uuid).toLowerCase(), item])
+    );
+
+    function updateSelectedBuildingStatus(building){
+      if (!selectedBuildingStatus) return;
+      if (!building){
+        selectedBuildingStatus.innerHTML = "Selected building from dashboard: <b>None</b>";
+        return;
+      }
+      const label = building.address || building.uuid || "Unknown";
+      selectedBuildingStatus.innerHTML = `Selected building from dashboard: <b>${label}</b>`;
+    }
+
+    function getDeckTarget(){
+      if (deckInstance && typeof deckInstance.setProps === "function") return deckInstance;
+      if (deckInstance && deckInstance.deck && typeof deckInstance.deck.setProps === "function") return deckInstance.deck;
+      return null;
+    }
+
+    function getPolygonCenter(polygon){
+      if (!Array.isArray(polygon) || !polygon.length) return null;
+      let sumLon = 0;
+      let sumLat = 0;
+      let count = 0;
+      for (const point of polygon){
+        if (!Array.isArray(point) || point.length < 2) continue;
+        sumLon += Number(point[0]);
+        sumLat += Number(point[1]);
+        count += 1;
+      }
+      if (!count) return null;
+      return [sumLon / count, sumLat / count];
+    }
+
+    function focusBuildingById(buildingId){
+      const normalized = String(buildingId || "").trim().toLowerCase();
+      if (!normalized){
+        updateSelectedBuildingStatus(null);
+        return;
+      }
+
+      const building = buildingLookup.get(normalized);
+      if (!building){
+        updateSelectedBuildingStatus({ address: `Not found (${buildingId})` });
+        return;
+      }
+
+      updateSelectedBuildingStatus(building);
+      const center = getPolygonCenter(building.polygon);
+      if (!center) return;
+
+      const targetDeck = getDeckTarget();
+      if (!targetDeck) return;
+
+      targetDeck.setProps({
+        initialViewState: {
+          bearing: 30,
+          longitude: center[0],
+          latitude: center[1],
+          pitch: 60,
+          zoom: 18.4,
+          transitionDuration: 900
+        }
+      });
+    }
+
+    window.addEventListener("message", function(event){
+      const payload = event.data;
+      if (!payload || payload.type !== "svb:selected-building") return;
+      focusBuildingById(payload.buildingId);
+    });
+
+    const initialBuildingId = new URLSearchParams(window.location.search).get("buildingId");
+    if (initialBuildingId){
+      focusBuildingById(initialBuildingId);
+    }
 
   </script>
 </html>

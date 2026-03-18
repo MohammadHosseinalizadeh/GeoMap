@@ -48,6 +48,28 @@
       font-size: 22px;
       letter-spacing:.2px;
     }
+
+    .brand-row{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+
+    .brand-logo{
+      width:auto;
+      height:88px;
+      border-radius:16px;
+      object-fit:contain;
+      object-position:center;
+      display:block;
+      max-width:260px;
+      border:1px solid rgba(148,163,184,.28);
+      box-shadow:
+        0 8px 20px rgba(2,6,23,.35),
+        inset 0 1px 0 rgba(255,255,255,.08);
+      background: rgba(255,255,255,.04);
+      flex:0 0 auto;
+    }
     .subtitle{
       margin-top:6px;
       color: var(--muted);
@@ -61,18 +83,287 @@
     }
 
     .card{
-      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
-      border: 1px solid rgba(255,255,255,.08);
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(165deg, rgba(24,36,63,.78) 0%, rgba(13,23,44,.74) 56%, rgba(8,15,30,.72) 100%);
+      border: 1px solid rgba(148,163,184,.26);
       border-radius: var(--radius);
-      box-shadow: var(--shadow);
+      box-shadow:
+        0 24px 52px rgba(2,6,23,.46),
+        0 8px 18px rgba(0,0,0,.22),
+        inset 0 1px 0 rgba(255,255,255,.09),
+        inset 0 -1px 0 rgba(148,163,184,.14);
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
       padding: var(--pad);
+    }
+
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:
+        radial-gradient(140% 120% at 6% -14%, rgba(125,211,252,.16), rgba(125,211,252,0) 46%),
+        radial-gradient(130% 120% at 96% 116%, rgba(59,130,246,.14), rgba(59,130,246,0) 52%);
+    }
+
+    .grid > .card{
+      border-color: rgba(148,163,184,.3);
+      box-shadow:
+        0 28px 60px rgba(2,6,23,.5),
+        0 10px 22px rgba(0,0,0,.24),
+        inset 0 1px 0 rgba(255,255,255,.11),
+        inset 0 -1px 0 rgba(148,163,184,.15);
     }
 
     .controls{
       display:grid;
-      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-columns: 1fr 1fr;
       gap: 12px;
-      align-items:end;
+      align-items:start;
+    }
+
+    .configs-block{
+      display:flex;
+      flex-direction:column;
+      gap: 8px;
+      grid-column: 1 / -1;
+    }
+
+    .control-field{
+      display:flex;
+      flex-direction:column;
+    }
+
+    .control-label{
+      margin-bottom: 6px;
+    }
+
+    .configs-head{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap: 10px;
+      padding: 0 2px;
+    }
+
+    .configs-title{
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #a8b8d7;
+      line-height: 1.1;
+    }
+
+    .configs-meta{
+      font-size: 11px;
+      color: #7f95bc;
+      white-space: nowrap;
+    }
+
+    .checkbox-panel{
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.08);
+      background:
+        radial-gradient(120% 160% at 8% -30%, rgba(59,130,246,.15), rgba(59,130,246,0) 45%),
+        linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)),
+        #0f172a;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.03),
+        0 10px 28px rgba(2,6,23,.16);
+      box-sizing: border-box;
+    }
+
+    .checkbox-list{
+      --ecm-gap: 10px;
+      --ecm-row-height: 46px;
+      --ecm-visible-rows: 2;
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: var(--ecm-row-height);
+      gap: var(--ecm-gap);
+      max-height: calc((var(--ecm-row-height) * var(--ecm-visible-rows)) + (var(--ecm-gap) * (var(--ecm-visible-rows) - 1)));
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(96,165,250,.45) rgba(15,23,42,.35);
+    }
+
+    .checkbox-list::-webkit-scrollbar{
+      width: 8px;
+    }
+
+    .checkbox-list::-webkit-scrollbar-track{
+      background: rgba(15,23,42,.35);
+      border-radius: 999px;
+    }
+
+    .checkbox-list::-webkit-scrollbar-thumb{
+      background: rgba(96,165,250,.45);
+      border-radius: 999px;
+    }
+
+    .checkbox-list::-webkit-scrollbar-thumb:hover{
+      background: rgba(96,165,250,.62);
+    }
+
+    .checkbox-item{
+      position:relative;
+      display:block;
+      cursor:pointer;
+      min-width:0;
+      margin:0;
+    }
+
+    .checkbox-input{
+      position:absolute;
+      opacity:0;
+      inset:0;
+      width:100%;
+      height:100%;
+      margin:0;
+      cursor:pointer;
+    }
+
+    .checkbox-card{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      width:100%;
+      height:100%;
+      min-height: 46px;
+      padding: 8px 10px;
+      box-sizing:border-box;
+      border-radius: 10px;
+      border: 1px solid rgba(148,163,184,.2);
+      background: linear-gradient(180deg, rgba(30,41,59,.78), rgba(17,24,39,.96));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.03);
+      transition:
+        transform .2s ease,
+        border-color .2s ease,
+        box-shadow .2s ease,
+        background .2s ease;
+    }
+
+    .checkbox-item:hover .checkbox-card{
+      transform: translateY(-1px);
+      border-color: rgba(96,165,250,.42);
+      background: linear-gradient(180deg, rgba(30,41,59,.88), rgba(17,24,39,1));
+      box-shadow:
+        0 8px 18px rgba(2,6,23,.22),
+        inset 0 1px 0 rgba(255,255,255,.04);
+    }
+
+    .checkbox-input:focus-visible + .checkbox-card{
+      outline: none;
+      border-color: rgba(96,165,250,.9);
+      box-shadow:
+        0 0 0 3px rgba(59,130,246,.24),
+        0 8px 18px rgba(2,6,23,.22);
+    }
+
+    .checkbox-input:checked + .checkbox-card{
+      border-color: rgba(56,189,248,.85);
+      background:
+        linear-gradient(180deg, rgba(28,51,87,.95), rgba(16,33,61,.98));
+      box-shadow:
+        0 10px 22px rgba(2,6,23,.28),
+        0 0 0 1px rgba(59,130,246,.18),
+        inset 0 1px 0 rgba(125,211,252,.15);
+    }
+
+    .checkbox-main{
+      min-width:0;
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      flex:1;
+    }
+
+    .checkbox-badge{
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex: 0 0 22px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: #dbeafe;
+      background: linear-gradient(180deg, rgba(59,130,246,.32), rgba(14,165,233,.18));
+      border: 1px solid rgba(96,165,250,.28);
+    }
+
+    .checkbox-text{
+      min-width:0;
+      display:flex;
+      align-items:center;
+      flex:1;
+    }
+
+    .checkbox-label{
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 560;
+      letter-spacing: .005em;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: visible;
+      text-overflow: clip;
+    }
+
+    .checkbox-mark{
+      width: 16px;
+      height: 16px;
+      border-radius: 5px;
+      border: 1.5px solid rgba(148,163,184,.62);
+      background: rgba(15,23,42,.95);
+      position:relative;
+      flex: 0 0 16px;
+      transition:
+        border-color .2s ease,
+        background .2s ease,
+        box-shadow .2s ease,
+        transform .2s ease;
+    }
+
+    .checkbox-mark::after{
+      content:"";
+      position:absolute;
+      left:4px;
+      top:1px;
+      width: 4px;
+      height: 8px;
+      border: solid #eff6ff;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg) scale(.75);
+      opacity: 0;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+
+    .checkbox-input:checked + .checkbox-card .checkbox-mark{
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, #38bdf8, #2563eb);
+      box-shadow: 0 0 0 3px rgba(56,189,248,.14);
+      transform: scale(1.03);
+    }
+
+    .checkbox-input:checked + .checkbox-card .checkbox-mark::after{
+      opacity: 1;
+      transform: rotate(45deg) scale(1);
+    }
+
+    .checkbox-input:checked + .checkbox-card .checkbox-badge{
+      color: #eff6ff;
+      border-color: rgba(125,211,252,.45);
+      background: linear-gradient(180deg, rgba(59,130,246,.46), rgba(14,165,233,.3));
     }
 
     label{
@@ -105,6 +396,7 @@
       border: 1px solid rgba(255,255,255,.12);
       background: rgba(10,16,30,.35);
       height: 42px;
+      width:100%;
       box-sizing:border-box;
     }
     .toggle span{
@@ -157,14 +449,44 @@
     }
 
     .table-wrap{
-      overflow:auto;
+      overflow-y:auto;
+      overflow-x:hidden;
       border-radius: 14px;
       border: 1px solid rgba(255,255,255,.08);
+    }
+
+    .viewer-card{
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(10,16,30,.25);
+    }
+
+    .viewer-title{
+      font-weight: 650;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .viewer-subtitle{
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .viewer-frame{
+      width:100%;
+      height: 360px;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 12px;
+      background: #0b1220;
     }
     table{
       width:100%;
       border-collapse: collapse;
-      min-width: 520px;
+      min-width: 0;
+      table-layout: fixed;
       background: rgba(10,16,30,.25);
     }
     th, td{
@@ -172,7 +494,8 @@
       border-bottom: 1px solid rgba(255,255,255,.08);
       font-size: 13px;
       text-align:left;
-      white-space:nowrap;
+      white-space:normal;
+      overflow-wrap:anywhere;
     }
     th{
       color: var(--muted);
@@ -215,6 +538,30 @@
       .grid{ grid-template-columns: 1fr; }
       .controls{ grid-template-columns: 1fr; }
       .kpis{ grid-template-columns: 1fr 1fr; }
+      .checkbox-list{
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: 46px;
+        max-height: none;
+        overflow-y: visible;
+      }
+    }
+
+    @media (max-width: 820px){
+      .checkbox-list{
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px){
+      .checkbox-list{
+        grid-template-columns: 1fr;
+      }
+      .viewer-frame{ height: 320px; }
+      .brand-logo{
+        width:auto;
+        height:60px;
+        max-width:180px;
+      }
     }
     .sectionTitle{
       font-size:16px;
@@ -237,7 +584,10 @@
   <div class="wrap">
     <header>
       <div>
-        <h1>Retrofit Results Dashboard</h1>
+        <div class="brand-row">
+          <img class="brand-logo" src="Logo.jpg" alt="Dashboard logo" />
+          <h1>Retrofit Results Dashboard</h1>
+        </div>
         <div class="subtitle">Select an ECM and a building — view KPIs + interactive plots and a results table.</div>
         <div class="status" id="statusLine"></div>
       </div>
@@ -247,19 +597,27 @@
       <!-- LEFT -->
       <div class="card">
         <div class="controls">
-          <div>
-            <label for="ecmSelect">Energy Conservation Measure (ECM)</label>
-            <select id="ecmSelect"></select>
+          <div class="configs-block">
+            <div class="configs-head">
+              <div class="configs-title">Configs</div>
+              <div id="ecmSelectionInfo" class="configs-meta">Select ECM scenarios</div>
+            </div>
+            <div class="checkbox-panel">
+              <div id="ecmCheckboxList" class="checkbox-list"></div>
+            </div>
           </div>
 
-          <div>
-            <label for="bldSelect">Building</label>
+          <div class="control-field">
+            <label class="control-label" for="bldSelect">Building</label>
             <select id="bldSelect"></select>
           </div>
 
-          <div class="toggle" title="Show baseline vs selected ECM deltas">
-            <input id="compareBaseline" type="checkbox" checked />
-            <span>Compare with baseline (SvB_Base)</span>
+          <div class="control-field">
+            <label class="control-label" for="compareBaseline">Comparison</label>
+            <div class="toggle" title="Show baseline vs selected ECM deltas">
+              <input id="compareBaseline" type="checkbox" checked />
+              <span>Compare with baseline (SvB_Base)</span>
+            </div>
           </div>
         </div>
         <div class="card" style="margin-top:14px;">
@@ -290,6 +648,14 @@
 
       <!-- RIGHT -->
       <div class="card">
+        <div class="viewer-card">
+          <div class="viewer-title">3D Building View</div>
+          <p class="viewer-subtitle">Synced with your selected building in this dashboard.</p>
+          <iframe id="building3dFrame" class="viewer-frame" src="SvB_HTML.html" title="Selected building 3D view" loading="lazy"></iframe>
+        </div>
+
+        <div style="height:14px;"></div>
+
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
           <div>
             <div style="font-weight:650;">Results Breakdown</div>
@@ -308,8 +674,9 @@
             <thead>
               <tr>
                 <th>Metric</th>
-                <th>Value</th>
-                <th id="deltaHead">Δ vs Baseline</th>
+                <th>Selected Value</th>
+                <th>Base Value</th>
+                <th>% Change vs Baseline</th>
               </tr>
             </thead>
             <tbody id="resultsTable"></tbody>
@@ -317,7 +684,7 @@
         </div>
 
         <div class="small">
-          Note: Your current <b>FinalResult.json</b> contains annual-like summary metrics (SpaceHeating, DHW, losses, etc.).
+          Note: Your current <b>Dynamic_SvB.json</b> contains annual-like summary metrics (SpaceHeating, DHW, losses, etc.).
           When you provide the time-series file, we can upgrade the two plots to true 8760 curves.
         </div>
       </div>
@@ -327,7 +694,7 @@
 <script>
 /**
  * Your file structure:
- * FinalResult.json:
+ * Dynamic_SvB.json:
  * {
  *   "SvB_Base": [ { "ID": "...", "SpaceHeating": ..., ... }, ... ],
  *   "SvB_Window": [ ... ],
@@ -346,14 +713,17 @@ let data = {};
 const BASELINE_KEY = "SvB_Base";
 
 // UI refs
-const ecmSelect = document.getElementById("ecmSelect");
+const ecmCheckboxList = document.getElementById("ecmCheckboxList");
+const ecmSelectionInfo = document.getElementById("ecmSelectionInfo");
 const bldSelect = document.getElementById("bldSelect");
 const compareBaseline = document.getElementById("compareBaseline");
 const kpiRow = document.getElementById("kpiRow");
 const resultsTable = document.getElementById("resultsTable");
-const deltaHead = document.getElementById("deltaHead");
 const btnDownload = document.getElementById("btnDownload");
 const statusLine = document.getElementById("statusLine");
+const building3dFrame = document.getElementById("building3dFrame");
+let is3DFrameLoaded = false;
+let pending3DMessage = null;
 
 // ---------- helpers ----------
 function formatNum(x, digits=2){
@@ -382,11 +752,235 @@ function safeGet(obj, path, fallback=null){
   }
 }
 
+function pushSelectionTo3D(payload){
+  if (!building3dFrame) return;
+  pending3DMessage = payload;
+  if (!is3DFrameLoaded || !building3dFrame.contentWindow) return;
+  building3dFrame.contentWindow.postMessage(payload, "*");
+}
+
+const ECM_LABEL_MAP = {
+  SvB_Base: "Baseline",
+  SvB_Attic: "Roof insul.",
+  SvB_Window: "Window insul.",
+  SvB_Envelope: "Facade insul.",
+  SvB_Attic_Window: "Roof insul. + Window insul.",
+  SvB_Attic_Envelope: "Roof insul. + Facade insul.",
+  SvB_Attic_Envelope_Window: "Roof insul. + Facade insul. + Window insul.",
+  SvB_envwind: "Facade insul. + Window insul.",
+  SvB_attenvwind: "Roof insul. + Facade insul. + Window insul.",
+  SvB_WindBlocker: "Wind blocker",
+  SvB_PV: "PV",
+  SvB_F_to_FX: "F to FX",
+  SvB_FT_to_FTX: "FT to FTX",
+  SvB_Envelope_Window: "Facade insul. + Window insul.",
+  Envelope_Window: "Facade insul. + Window insul."
+};
+
+const ECM_DESCRIPTION_MAP = {
+  SvB_Base: "Reference case without additional retrofit measures",
+  SvB_Attic: "Attic retrofit scenario",
+  SvB_Window: "Improved window envelope performance",
+  SvB_Envelope: "Upgraded facade insulation",
+  SvB_Attic_Window: "Combined attic and window retrofit",
+  SvB_Attic_Envelope: "Combined attic and facade retrofit",
+  SvB_Attic_Envelope_Window: "Combined attic, facade and window retrofit",
+  SvB_envwind: "Combined facade and window retrofit",
+  SvB_attenvwind: "Combined attic, facade and window retrofit",
+  SvB_WindBlocker: "Reduced infiltration via wind blocking",
+  SvB_PV: "Photovoltaic generation scenario",
+  SvB_F_to_FX: "Configuration shift from F to FX",
+  SvB_FT_to_FTX: "Configuration shift from FT to FTX",
+  SvB_Envelope_Window: "Combined facade and window retrofit"
+};
+
+const ECM_BADGE_MAP = {
+  SvB_Base: "BS",
+  SvB_Attic: "AT",
+  SvB_Window: "WI",
+  SvB_Envelope: "FI",
+  SvB_Attic_Window: "AW",
+  SvB_Attic_Envelope: "AE",
+  SvB_Attic_Envelope_Window: "AFW",
+  SvB_envwind: "FW",
+  SvB_attenvwind: "AFW",
+  SvB_WindBlocker: "WB",
+  SvB_PV: "PV",
+  SvB_F_to_FX: "FX",
+  SvB_FT_to_FTX: "FT",
+  SvB_Envelope_Window: "EW",
+  Envelope_Window: "EW"
+};
+
+const ECM_COLOR_MAP = {
+  SvB_Base: "#6b7280",
+  SvB_Attic: "#8c564b",
+  SvB_Window: "#1f77b4",
+  SvB_Envelope: "#ff7f0e",
+  SvB_Attic_Window: "#8b5cf6",
+  SvB_Attic_Envelope: "#22c55e",
+  SvB_Attic_Envelope_Window: "#d62728",
+  SvB_envwind: "#17becf",
+  SvB_attenvwind: "#d62728",
+  SvB_WindBlocker: "#2ca02c",
+  SvB_PV: "#bcbd22",
+  SvB_F_to_FX: "#9467bd",
+  SvB_FT_to_FTX: "#d62728",
+  SvB_Envelope_Window: "#17becf",
+  Envelope_Window: "#17becf"
+};
+
+const ECM_FALLBACK_COLORS = [
+  "#1f77b4",
+  "#ff7f0e",
+  "#2ca02c",
+  "#d62728",
+  "#9467bd",
+  "#8c564b",
+  "#e377c2",
+  "#7f7f7f",
+  "#bcbd22",
+  "#17becf"
+];
+
+function hexToRgba(hex, alpha=1){
+  if (!hex || typeof hex !== "string") return `rgba(110,168,254,${alpha})`;
+  const normalized = hex.replace("#", "");
+  if (normalized.length !== 6) return `rgba(110,168,254,${alpha})`;
+  const r = parseInt(normalized.slice(0, 2), 16);
+  const g = parseInt(normalized.slice(2, 4), 16);
+  const b = parseInt(normalized.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function getECMColor(ecm, alpha=0.9){
+  const mapped = ECM_COLOR_MAP[ecm];
+  if (mapped) return hexToRgba(mapped, alpha);
+  let hash = 0;
+  for (let i = 0; i < ecm.length; i += 1){
+    hash = ((hash << 5) - hash) + ecm.charCodeAt(i);
+    hash |= 0;
+  }
+  const fallback = ECM_FALLBACK_COLORS[Math.abs(hash) % ECM_FALLBACK_COLORS.length];
+  return hexToRgba(fallback, alpha);
+}
+
+function isSelectableECM(ecm){
+  return !/base/i.test(ecm);
+}
+
+const EMBEDDED_ECMS = [
+  "SvB_Attic",
+  "SvB_Window",
+  "SvB_Envelope"
+];
+
+const ECM_COMBINATION_RULES = [
+  {
+    whenChecked: ["SvB_Attic", "SvB_Window", "SvB_Envelope"],
+    scenarioCandidates: [
+      "SvB_Attic_Envelope_Window",
+      "SvB_attenvwind",
+      "SvB_ATTIC_envelope_Window",
+      "ATTIC_envelope_Window",
+      "Attic_Envelope_Window"
+    ]
+  },
+  {
+    whenChecked: ["SvB_Window", "SvB_Envelope"],
+    scenarioCandidates: [
+      "SvB_Envelope_Window",
+      "SvB_envwind",
+      "Envelope_Window"
+    ]
+  },
+  {
+    whenChecked: ["SvB_Attic", "SvB_Envelope"],
+    scenarioCandidates: [
+      "SvB_Attic_Envelope",
+      "Attic_Envelope"
+    ]
+  },
+  {
+    whenChecked: ["SvB_Attic", "SvB_Window"],
+    scenarioCandidates: [
+      "SvB_Attic_Window",
+      "Attic_Window"
+    ]
+  }
+];
+
+function getAvailableECMs(){
+  return EMBEDDED_ECMS.filter(ecm => isSelectableECM(ecm) && data[ecm]);
+}
+
+function getSelectedECMs(){
+  return Array.from(document.querySelectorAll('input[name="ecmChoice"]:checked')).map(el => el.value);
+}
+
+function resolveScenarioKey(candidates){
+  if (!Array.isArray(candidates) || !candidates.length) return null;
+  const keys = Object.keys(data);
+  for (const candidate of candidates){
+    const exact = keys.find(k => k === candidate);
+    if (exact) return exact;
+    const insensitive = keys.find(k => k.toLowerCase() === String(candidate).toLowerCase());
+    if (insensitive) return insensitive;
+  }
+  return null;
+}
+
+function getEffectiveSelectedECMs(selected = getSelectedECMs()){
+  let effective = [...selected];
+  const rules = [...ECM_COMBINATION_RULES].sort((a, b) => b.whenChecked.length - a.whenChecked.length);
+
+  for (const rule of rules){
+    const hasAllInputs = rule.whenChecked.every(ecm => effective.includes(ecm));
+    const scenarioKey = resolveScenarioKey(rule.scenarioCandidates);
+    const comboAvailable = !!scenarioKey;
+    if (!hasAllInputs || !comboAvailable) continue;
+
+    effective = effective.filter(ecm => !rule.whenChecked.includes(ecm));
+    if (!effective.includes(scenarioKey)){
+      effective.push(scenarioKey);
+    }
+  }
+
+  return effective;
+}
+
+function getPrimaryECM(){
+  const selected = getEffectiveSelectedECMs();
+  return selected[0] || null;
+}
+
+function formatECMLabel(ecm){
+  if (ECM_LABEL_MAP[ecm]) return ECM_LABEL_MAP[ecm];
+  return ecm.replace(/^SvB_/, "").replaceAll("_", " ");
+}
+
+function getECMBadge(ecm){
+  if (ECM_BADGE_MAP[ecm]) return ECM_BADGE_MAP[ecm];
+  const parts = formatECMLabel(ecm).split(" ").filter(Boolean);
+  return (parts[0]?.[0] || ecm[0] || "E").toUpperCase() + (parts[1]?.[0] || "");
+}
+
+function getECMTooltip(ecm){
+  return ECM_DESCRIPTION_MAP[ecm] || `${formatECMLabel(ecm)} scenario`;
+}
+
+function updateECMSelectionInfo(){
+  const selected = getSelectedECMs();
+  const total = getAvailableECMs().length;
+  if (!ecmSelectionInfo) return;
+  ecmSelectionInfo.textContent = `${selected.length} of ${total} selected`;
+}
+
 // ---------- load & normalize ----------
 async function loadData(){
-  statusLine.textContent = "Loading FinalResult.json ...";
-  const res = await fetch("FinalResult.json", { cache: "no-store" });
-  if (!res.ok) throw new Error("Could not load FinalResult.json. Make sure you run a local server (python -m http.server).");
+  statusLine.textContent = "Loading Dynamic_SvB.json ...";
+  const res = await fetch("Dynamic_SvB.json", { cache: "no-store" });
+  if (!res.ok) throw new Error("Could not load Dynamic_SvB.json. Make sure you run a local server (python -m http.server).");
   const raw = await res.json();
 
   const out = {};
@@ -400,6 +994,11 @@ async function loadData(){
       const space = Number(b.SpaceHeating ?? 0);
       const dhw = Number(b.DHW ?? 0);
       const total_heat = space + dhw;
+      const rawPrimaryEnergy = b.PrimEnergy;
+      const parsedPrimaryEnergy = rawPrimaryEnergy === null || rawPrimaryEnergy === undefined || rawPrimaryEnergy === ""
+        ? null
+        : Number(rawPrimaryEnergy);
+      const primaryEnergy = Number.isNaN(parsedPrimaryEnergy) ? null : parsedPrimaryEnergy;
 
       out[ecm][id] = {
         meta: {
@@ -407,7 +1006,9 @@ async function loadData(){
           address: b.Address,
           buildingType: b.BuildingType,
           declaration: b.Declaration,
-          PrimaryEnergyUse: b.PrimEnergy
+          primaryEnergy: primaryEnergy,
+          // Keep legacy key for compatibility with any existing consumers.
+          PrimaryEnergyUse: primaryEnergy
         },
         annual: {
           total_heat,
@@ -430,59 +1031,133 @@ async function loadData(){
 
   data = out;
 
-  const ecms = Object.keys(data);
+  const ecms = getAvailableECMs();
   const nBld = ecms.length ? Object.keys(data[ecms[0]] || {}).length : 0;
-  statusLine.textContent = `Loaded ${ecms.length} ECMs. Example buildings in first ECM: ${nBld}.`;
+  statusLine.textContent = `Loaded ${ecms.length} ECMs (excluding Base variants). Example buildings in first ECM: ${nBld}.`;
 }
 
 // ---------- UI init ----------
 function init(){
-  const ecms = Object.keys(data);
+  const ecms = getAvailableECMs();
   if (!ecms.length){
-    statusLine.textContent = "No ECMs found in FinalResult.json.";
+    statusLine.textContent = "No non-baseline ECMs found in Dynamic_SvB.json.";
     return;
   }
 
-  ecmSelect.innerHTML = ecms.map(e => `<option value="${e}">${e}</option>`).join("");
-  ecmSelect.value = ecms.includes(BASELINE_KEY) ? BASELINE_KEY : ecms[0];
+  ecmCheckboxList.innerHTML = ecms.map((e) => `
+    <label class="checkbox-item" title="${getECMTooltip(e)}">
+      <input class="checkbox-input" type="checkbox" name="ecmChoice" value="${e}" />
+      <span class="checkbox-card">
+        <span class="checkbox-main">
+          <span class="checkbox-badge" aria-hidden="true">${getECMBadge(e)}</span>
+          <span class="checkbox-text">
+            <span class="checkbox-label">${formatECMLabel(e)}</span>
+          </span>
+        </span>
+        <span class="checkbox-mark" aria-hidden="true"></span>
+      </span>
+    </label>
+  `).join("");
 
-  updateBuildingOptions(ecmSelect.value);
+  updateECMSelectionInfo();
+  updateBuildingOptions();
 
-  ecmSelect.addEventListener("change", () => {
-    updateBuildingOptions(ecmSelect.value);
-    render();
-  });
+  ecmCheckboxList.addEventListener("change", handleECMSelectionChange);
   bldSelect.addEventListener("change", render);
   compareBaseline.addEventListener("change", render);
   btnDownload.addEventListener("click", downloadCSV);
+  if (building3dFrame){
+    building3dFrame.addEventListener("load", () => {
+      is3DFrameLoaded = true;
+      if (pending3DMessage){
+        building3dFrame.contentWindow.postMessage(pending3DMessage, "*");
+      }
+    });
+  }
 
   render();
 }
 
-function updateBuildingOptions(ecm){
+function handleECMSelectionChange(event){
+  if (event.target.name !== "ecmChoice") return;
 
-  const buildings = Object.keys(data[ecm] || {});
+  updateECMSelectionInfo();
+  updateBuildingOptions();
+  render();
+}
+
+function updateBuildingOptions(){
+  const selected = getSelectedECMs();
+  const effective = getEffectiveSelectedECMs(selected);
+  const buildings = effective.length
+    ? effective
+        .map(ecm => Object.keys(data[ecm] || {}))
+        .reduce((common, ids) => common.filter(id => ids.includes(id)))
+    : Object.keys(data[BASELINE_KEY] || {});
+  const previousValue = bldSelect.value;
 
   bldSelect.innerHTML = buildings.map(id => {
 
-    const address = data[ecm][id].meta.address || id;
+    const primary = effective[0] || BASELINE_KEY;
+    const address = data[primary][id].meta.address || id;
 
     return `<option value="${id}">${address}</option>`;
 
   }).join("");
 
-  bldSelect.value = buildings[0];
+  bldSelect.value = buildings.includes(previousValue) ? previousValue : (buildings[0] || "");
 
 }
 
 // ---------- render ----------
 function render(){
-  const ecm = ecmSelect.value;
+  const selectedECMs = getSelectedECMs();
+  const effectiveECMs = getEffectiveSelectedECMs(selectedECMs);
+  const isBaseOnlyMode = selectedECMs.length === 0;
+  const ecm = isBaseOnlyMode ? BASELINE_KEY : effectiveECMs[0];
   const bld = bldSelect.value;
-  const showDelta = compareBaseline.checked;
+  const showDelta = compareBaseline.checked && !isBaseOnlyMode && ecm !== BASELINE_KEY;
+  const buildingInfo = document.getElementById("buildingInfo");
+
+  if (!ecm || !bld){
+    pushSelectionTo3D({ type: "svb:selected-building", buildingId: null });
+    buildingInfo.innerHTML = `<div class="infoValue">No matching building is available for the selected ECMs.</div>`;
+    kpiRow.innerHTML = "";
+    resultsTable.innerHTML = "";
+    Plotly.purge("chartEnergy");
+    Plotly.purge("chartCO2");
+    statusLine.textContent = "Select at least one ECM and one building to view results.";
+    return;
+  }
 
   const cur = safeGet(data, `${ecm}.${bld}`, null);
-document.getElementById("buildingInfo").innerHTML = `
+  if (!cur){
+    pushSelectionTo3D({ type: "svb:selected-building", buildingId: null });
+    buildingInfo.innerHTML = `<div class="infoValue">No results found for the selected ECM and building.</div>`;
+    kpiRow.innerHTML = "";
+    resultsTable.innerHTML = "";
+    Plotly.purge("chartEnergy");
+    Plotly.purge("chartCO2");
+    return;
+  }
+
+  const comboApplied = selectedECMs.length > 1 && effectiveECMs.length === 1 && !selectedECMs.includes(effectiveECMs[0]);
+  statusLine.textContent = isBaseOnlyMode
+    ? "No ECM selected. Showing baseline values only."
+    : comboApplied
+      ? `${selectedECMs.length} ECMs selected. Showing combined ${formatECMLabel(effectiveECMs[0])} scenario.`
+      : `${selectedECMs.length} ECM${selectedECMs.length === 1 ? "" : "s"} selected. Primary details shown for ${ecm}.`;
+  pushSelectionTo3D({
+    type: "svb:selected-building",
+    buildingId: bld,
+    address: cur.meta.address || null
+  });
+  const primaryEnergyValue = cur.meta.primaryEnergy ?? cur.meta.PrimaryEnergyUse;
+  const primaryEnergyDisplay = (primaryEnergyValue === null || primaryEnergyValue === undefined)
+    ? "—"
+    : `${formatNum(primaryEnergyValue, 2)} kWh/m<sup>2</sup>.y`;
+
+buildingInfo.innerHTML = `
   <div>
     <b>Address</b><br>
     <span class="infoValue">${cur.meta.address}</span>
@@ -500,24 +1175,11 @@ document.getElementById("buildingInfo").innerHTML = `
 
   <div>
     <b>Primary Energy Use</b><br>
-    <span class="infoValue">${cur.meta.primaryEnergy ?? "0"}</span>
-  </div>
-
-  <div>
-    <b>UUID</b><br>
-    <span class="infoValue" style="font-size:13px">${cur.meta.id}</span>
+    <span class="infoValue">${primaryEnergyDisplay}</span>
   </div>
 `;
   renderEnergyBadge(cur.meta.declaration);
   const base = safeGet(data, `${BASELINE_KEY}.${bld}`, null);
-
-  if (!cur){
-    kpiRow.innerHTML = "";
-    resultsTable.innerHTML = "";
-    Plotly.purge("chartEnergy");
-    Plotly.purge("chartCO2");
-    return;
-  }
 
   // KPI definition using your real available metrics
   const kpis = [
@@ -549,33 +1211,30 @@ document.getElementById("buildingInfo").innerHTML = `
   }).join("");
 
   // Table rows (all metrics you have)
-  deltaHead.textContent = showDelta ? "Δ vs Baseline" : "";
-
   const rows = [
     ["Total Heat Demand", cur.annual.total_heat, base?.annual.total_heat],
     ["Space Heating", cur.annual.space_heat, base?.annual.space_heat],
-    ["DHW", cur.annual.dhw, base?.annual.dhw],
-    ["OnSiteGen", cur.annual.onsite_gen, base?.annual.onsite_gen],
-    ["SurplusElec", cur.annual.surplus_elec, base?.annual.surplus_elec],
     ["WindowLoss", cur.annual.window_loss, base?.annual.window_loss],
     ["WallLoss", cur.annual.wall_loss, base?.annual.wall_loss],
     ["HeatRecovery", cur.annual.heat_recovery, base?.annual.heat_recovery],
   ];
 
   resultsTable.innerHTML = rows.map(([name, v, bv]) => {
-    const deltaHtml = showDelta ? deltaCell(v, bv) : "";
+    const baseVal = bv === null || bv === undefined ? "—" : formatNum(bv, name==="DHW" ? 4 : 2);
+    const deltaHtml = deltaCell(v, bv);
     return `
       <tr>
         <td>${name}</td>
         <td>${formatNum(v, name==="DHW" ? 4 : 2)}</td>
+        <td>${baseVal}</td>
         <td>${deltaHtml}</td>
       </tr>
     `;
   }).join("");
 
   // Charts (professional, baseline overlay)
-  drawEnergyChart(ecm, bld);
-  drawLossesChart(ecm, bld);
+  drawEnergyChart(effectiveECMs, bld);
+  drawLossesChart(effectiveECMs, bld);
 }
 function renderEnergyBadge(letter){
 
@@ -611,94 +1270,242 @@ function renderEnergyBadge(letter){
   `;
 }
 function deltaCell(v, b){
-  if (b === undefined || b === null || b === 0) return "";
+  if (b === undefined || b === null || b === 0) return "—";
   const p = percentDelta(v, b);
-  if (p === null) return "";
+  if (p === null) return "—";
   const sign = p > 0 ? "+" : "";
   const cls = deltaClass(p);
   return `<span class="delta ${cls}">${sign}${formatNum(p,1)}%</span>`;
 }
 
 // Chart 1: Energy components comparison (Selected vs Baseline)
-function drawEnergyChart(ecm, bld){
-  const cur = data[ecm][bld];
-  const base = data[BASELINE_KEY]?.[bld];
+function drawEnergyChart(ecms, bld){
+  const metricLabel = "Post-retrofit thermal energy demand intensity";
+  const metricAxisLabel = "TEDI";
+  const metricUnit = "kWh/m2.y";
+  const componentOrder = ["SvB_Attic", "SvB_Envelope", "SvB_Window"];
+  const componentPatternMap = {
+    SvB_Attic: "/",
+    SvB_Envelope: "\\",
+    SvB_Window: "x"
+  };
+  function getScenarioComponentKeys(ecmKey){
+    const k = String(ecmKey || "").toLowerCase();
+    const parts = [];
+    if (k.includes("attic")) parts.push("SvB_Attic");
+    if (k.includes("envelope")) parts.push("SvB_Envelope");
+    if (k.includes("window")) parts.push("SvB_Window");
+    return parts;
+  }
 
-  const labels = ["SpaceHeating","DHW","TotalHeat","OnSiteGen","SurplusElec"];
-  const curY = [
-    cur.annual.space_heat,
-    cur.annual.dhw,
-    cur.annual.total_heat,
-    cur.annual.onsite_gen,
-    cur.annual.surplus_elec
-  ];
+  function getComponentShareMap(ecmKey, baselineValue){
+    const components = getScenarioComponentKeys(ecmKey);
+    if (!components.length || !Number.isFinite(baselineValue) || baselineValue <= 0){
+      return {};
+    }
 
-  const traces = [{
-    x: labels,
-    y: curY,
-    type: "bar",
-    name: ecm
-  }];
+    const reductionByComponent = {};
+    let totalReduction = 0;
+    for (const componentKey of components){
+      const compValue = Number(data[componentKey]?.[bld]?.annual?.space_heat ?? NaN);
+      const reduction = Number.isFinite(compValue) ? Math.max(baselineValue - compValue, 0) : 0;
+      reductionByComponent[componentKey] = reduction;
+      totalReduction += reduction;
+    }
 
-  if (compareBaseline.checked && base && ecm !== BASELINE_KEY){
-    const baseY = [
-      base.annual.space_heat,
-      base.annual.dhw,
-      base.annual.total_heat,
-      base.annual.onsite_gen,
-      base.annual.surplus_elec
-    ];
+    const shares = {};
+    if (totalReduction > 0){
+      for (const componentKey of components){
+        shares[componentKey] = reductionByComponent[componentKey] / totalReduction;
+      }
+    } else {
+      const equalShare = 1 / components.length;
+      for (const componentKey of components){
+        shares[componentKey] = equalShare;
+      }
+    }
+    return shares;
+  }
+
+  const includeBase = compareBaseline.checked || ecms.length === 0;
+  const scenarioKeys = [];
+
+  if (includeBase && data[BASELINE_KEY]?.[bld]){
+    scenarioKeys.push(BASELINE_KEY);
+  }
+
+  for (const ecm of ecms){
+    if (ecm === BASELINE_KEY) continue;
+    if (!data[ecm]?.[bld]) continue;
+    if (!scenarioKeys.includes(ecm)){
+      scenarioKeys.push(ecm);
+    }
+  }
+
+  if (!scenarioKeys.length) return;
+
+  const traces = [];
+  const hasBaseline = scenarioKeys.includes(BASELINE_KEY);
+  const baselineForShare = Number(data[BASELINE_KEY]?.[bld]?.annual?.space_heat ?? NaN);
+  const canShowReductionShare = hasBaseline && Number.isFinite(baselineForShare) && baselineForShare > 0;
+
+  if (hasBaseline){
+    const baselineValue = Number(data[BASELINE_KEY]?.[bld]?.annual?.space_heat ?? 0);
     traces.push({
-      x: labels,
-      y: baseY,
+      x: [formatECMLabel(BASELINE_KEY)],
+      y: [Number.isFinite(baselineValue) ? baselineValue : 0],
       type: "bar",
-      name: BASELINE_KEY,
-      opacity: 0.55
+      name: formatECMLabel(BASELINE_KEY),
+      marker: {
+        color: getECMColor(BASELINE_KEY, 0.38),
+        line: { color: getECMColor(BASELINE_KEY, 0.82), width: 1.1 },
+        pattern: {
+          shape: "/",
+          fgcolor: getECMColor(BASELINE_KEY, 0.82),
+          bgcolor: getECMColor(BASELINE_KEY, 0.38),
+          solidity: 0.25
+        }
+      },
+      hovertemplate: `%{x}<br>${metricLabel}: %{y:.2f} ${metricUnit}<extra></extra>`,
+      showlegend: false
     });
   }
 
+  const selectedKeys = scenarioKeys.filter(ecm => ecm !== BASELINE_KEY);
+  if (selectedKeys.length){
+    const selectedLabels = selectedKeys.map(formatECMLabel);
+    const selectedValues = selectedKeys.map(ecm => {
+      const raw = Number(data[ecm]?.[bld]?.annual?.space_heat ?? 0);
+      return Number.isFinite(raw) ? raw : 0;
+    });
+
+    traces.push({
+      x: selectedLabels,
+      y: selectedValues,
+      type: "bar",
+      name: "Consumption",
+      marker: {
+        color: selectedKeys.map(ecm => getECMColor(ecm, 0.48)),
+        line: {
+          color: selectedKeys.map(ecm => getECMColor(ecm, 0.95)),
+          width: 1.05
+        }
+      },
+      hovertemplate: `%{x}<br>${metricLabel}: %{y:.2f} ${metricUnit}<extra></extra>`,
+      showlegend: true
+    });
+
+    if (canShowReductionShare){
+      // Each top segment uses real reduction values so:
+      // consumption (selected space heat) + reduction = baseline.
+      const reductionAmounts = selectedValues.map(v => Math.max(baselineForShare - v, 0));
+      const maxBarValue = Math.max(baselineForShare, ...selectedValues, 0);
+      const capGap = Math.max(maxBarValue * 0.06, 0.45);
+      const cumulativeCaps = selectedValues.map(v => v + capGap);
+      const shareMaps = selectedKeys.map(ecm => getComponentShareMap(ecm, baselineForShare));
+
+      for (const componentKey of componentOrder){
+        const segHeights = [];
+        const segBases = [];
+        const segShares = [];
+        for (let i = 0; i < selectedKeys.length; i += 1){
+          const share = shareMaps[i][componentKey] ?? 0;
+          const segHeight = reductionAmounts[i] * share;
+          segHeights.push(segHeight);
+          segBases.push(cumulativeCaps[i]);
+          segShares.push(share);
+          cumulativeCaps[i] += segHeight;
+        }
+
+        if (segHeights.some(v => v > 0)){
+          traces.push({
+            x: selectedLabels,
+            y: segHeights,
+            base: segBases,
+            type: "bar",
+            name: `${formatECMLabel(componentKey)}`,
+            marker: {
+              color: getECMColor(componentKey, 0.96),
+              line: { color: getECMColor(componentKey, 1), width: 1.25 },
+              pattern: {
+                shape: componentPatternMap[componentKey] || "/",
+                fgcolor: getECMColor(componentKey, 1),
+                bgcolor: getECMColor(componentKey, 0.88),
+                solidity: 0.3
+              }
+            },
+            customdata: segShares,
+            hovertemplate: `%{x}<br>${formatECMLabel(componentKey)} share: %{customdata:.1%}<extra></extra>`,
+            showlegend: true
+          });
+        }
+      }
+    }
+  }
+
   const layout = {
-    title: { text:"Energy Components (Selected vs Baseline)", font:{ size: 14, color:"#e8efff" } },
+    title: { text:`${metricLabel} by ECM`, font:{ size: 14, color:"#e8efff" } },
     paper_bgcolor: "rgba(0,0,0,0)",
     plot_bgcolor: "rgba(0,0,0,0)",
-    margin: { l: 60, r: 20, t: 42, b: 50 },
+    margin: { l: 60, r: 20, t: 68, b: 60 },
     xaxis: { gridcolor:"rgba(255,255,255,.08)", color:"#e8efff" },
-    yaxis: { title:"Value", gridcolor:"rgba(255,255,255,.08)", color:"#e8efff" },
-    barmode: "group",
-    legend: { orientation:"h", y:-0.25, font:{ color:"#e8efff"} }
+    yaxis: { title:`${metricAxisLabel} (${metricUnit})`, gridcolor:"rgba(255,255,255,.08)", color:"#e8efff" },
+    barmode: "overlay",
+    showlegend: true,
+    legend: { orientation:"h", y:-0.24, font:{ color:"#e8efff"} }
   };
 
   Plotly.newPlot("chartEnergy", traces, layout, { responsive:true, displaylogo:false });
 }
 
 // Chart 2: Losses & recovery breakdown
-function drawLossesChart(ecm, bld){
-  const cur = data[ecm][bld];
-  const base = data[BASELINE_KEY]?.[bld];
-
+function drawLossesChart(ecms, bld){
   const labels = ["WindowLoss","WallLoss","HeatRecovery"];
-  const curY = [cur.annual.window_loss, cur.annual.wall_loss, cur.annual.heat_recovery];
-
-  const traces = [{
-    x: labels,
-    y: curY,
-    type:"bar",
-    name: ecm
-  }];
-
-  if (compareBaseline.checked && base && ecm !== BASELINE_KEY){
-    const baseY = [base.annual.window_loss, base.annual.wall_loss, base.annual.heat_recovery];
+  const traces = [];
+  const base = data[BASELINE_KEY]?.[bld];
+  const includeBase = compareBaseline.checked || ecms.length === 0;
+  if (includeBase && base){
     traces.push({
       x: labels,
-      y: baseY,
+      y: [base.annual.window_loss, base.annual.wall_loss, base.annual.heat_recovery],
       type:"bar",
-      name: BASELINE_KEY,
-      opacity: 0.55
+      name: formatECMLabel(BASELINE_KEY),
+      marker: {
+        color: getECMColor(BASELINE_KEY, 0.38),
+        line: { color: getECMColor(BASELINE_KEY, 0.82), width: 1.1 },
+        pattern: {
+          shape: "/",
+          fgcolor: getECMColor(BASELINE_KEY, 0.82),
+          bgcolor: getECMColor(BASELINE_KEY, 0.38),
+          solidity: 0.25
+        }
+      }
     });
   }
 
+  const selectedTraces = ecms
+    .filter(ecm => ecm !== BASELINE_KEY)
+    .map(ecm => {
+      const cur = data[ecm]?.[bld];
+      if (!cur) return null;
+      return {
+        x: labels,
+        y: [cur.annual.window_loss, cur.annual.wall_loss, cur.annual.heat_recovery],
+        type:"bar",
+        name: formatECMLabel(ecm),
+        marker: {
+          color: getECMColor(ecm, 0.86),
+          line: { color: getECMColor(ecm, 1), width: 1.15 }
+        }
+      };
+    })
+    .filter(Boolean);
+  traces.push(...selectedTraces);
+
+  if (!traces.length) return;
+
   const layout = {
-    title: { text:"Losses & Heat Recovery (Selected vs Baseline)", font:{ size: 14, color:"#e8efff" } },
+    title: { text:"Losses & Heat Recovery by Selected ECM", font:{ size: 14, color:"#e8efff" } },
     paper_bgcolor: "rgba(0,0,0,0)",
     plot_bgcolor: "rgba(0,0,0,0)",
     margin: { l: 60, r: 20, t: 42, b: 50 },
@@ -713,7 +1520,7 @@ function drawLossesChart(ecm, bld){
 
 // CSV export
 function downloadCSV(){
-  const ecm = ecmSelect.value;
+  const ecm = getPrimaryECM() || BASELINE_KEY;
   const bld = bldSelect.value;
   const cur = data?.[ecm]?.[bld];
   const base = data?.[BASELINE_KEY]?.[bld];

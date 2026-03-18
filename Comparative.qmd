@@ -1,0 +1,305 @@
+---
+title: "Dynamic vs Static Heat-Loss Saving Comparison"
+format: html
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+## Purpose
+
+This report compares **heat-loss saving** between `Dynamic_SvB.json` and `Static_SvB.json`.
+
+- Dynamic saving is computed per building as:  
+  `Baseline (WindowLoss + WallLoss) - Scenario (WindowLoss + WallLoss)`
+- Static saving is mapped from static measures to ECM components and compared on the same building UUIDs.
+
+## Load And Prepare Data
+
+```{python}
+import json
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+
+def to_num(value):
+    if isinstance(value, str) and value.strip() == "-":
+        return np.nan
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return np.nan
+
+
+with open("Dynamic_SvB.json", "r", encoding="utf-8") as f:
+    dynamic_raw = json.load(f)
+
+with open("Static_SvB.json", "r", encoding="utf-8") as f:
+    static_raw = json.load(f)
+
+# ---------- Dynamic: scenario-wise records ----------
+dyn_rows = []
+for scenario, records in dynamic_raw.items():
+    for r in records:
+        uuid = r.get("ID")
+        if not uuid:
+            continue
+        window_loss = to_num(r.get("WindowLoss"))
+        wall_loss = to_num(r.get("WallLoss"))
+        total_loss = np.nansum([window_loss, wall_loss])
+        dyn_rows.append(
+            {
+                "uuid": uuid,
+                "scenario": scenario,
+                "window_loss": window_loss,
+                "wall_loss": wall_loss,
+                "total_loss": total_loss,
+            }
+        )
+
+dynamic_df = pd.DataFrame(dyn_rows)
+
+dynamic_baseline = (
+    dynamic_df.loc[dynamic_df["scenario"] == "SvB_Base", ["uuid", "window_loss", "wall_loss", "total_loss"]]
+    .rename(
+        columns={
+            "window_loss": "base_window_loss",
+            "wall_loss": "base_wall_loss",
+            "total_loss": "base_total_loss",
+        }
+    )
+    .drop_duplicates(subset=["uuid"])
+)
+
+dynamic_cmp = dynamic_df.loc[dynamic_df["scenario"] != "SvB_Base"].merge(dynamic_baseline, on="uuid", how="inner")
+
+# Dynamic saving is explicitly computed as (Base - Scenario) per loss channel.
+dynamic_cmp["delta_window_loss"] = dynamic_cmp["base_window_loss"] - dynamic_cmp["window_loss"]
+dynamic_cmp["delta_wall_loss"] = dynamic_cmp["base_wall_loss"] - dynamic_cmp["wall_loss"]
+dynamic_cmp["delta_total_loss"] = dynamic_cmp["delta_window_loss"] + dynamic_cmp["delta_wall_loss"]
+
+# Keep compatibility aliases used in downstream charts/tables.
+dynamic_cmp["window_saving"] = dynamic_cmp["delta_window_loss"]
+dynamic_cmp["wall_saving"] = dynamic_cmp["delta_wall_loss"]
+dynamic_cmp["total_saving"] = dynamic_cmp["delta_total_loss"]
+dynamic_cmp["total_saving_pct"] = np.where(
+    dynamic_cmp["base_total_loss"] > 0,
+    100 * dynamic_cmp["delta_total_loss"] / dynamic_cmp["base_total_loss"],
+    np.nan,
+)
+
+# ---------- Static: map columns to ECM components ----------
+static_df = pd.DataFrame(static_raw)
+
+# You can switch attic/facade assumption by changing these two strings.
+STATIC_COL_MAP = {
+    "attic": "Wind Insulation 20 cm new insulation",
+    "envelope": "Facade insulation 10 cm new insulation",
+    "window": "Third window",
+}
+
+static_components = pd.DataFrame(
+    {
+        "uuid": static_df["UUID"],
+        "attic": static_df[STATIC_COL_MAP["attic"]].map(to_num).abs(),
+        "envelope": static_df[STATIC_COL_MAP["envelope"]].map(to_num).abs(),
+        "window": static_df[STATIC_COL_MAP["window"]].map(to_num).abs(),
+    }
+).drop_duplicates(subset=["uuid"])
+
+
+def scenario_to_components(scenario):
+    s = str(scenario).lower()
+    comps = []
+    if "attic" in s:
+        comps.append("attic")
+    if "envelope" in s:
+        comps.append("envelope")
+    if "window" in s:
+        comps.append("window")
+    return comps
+
+
+dynamic_cmp["components"] = dynamic_cmp["scenario"].map(scenario_to_components)
+dynamic_cmp = dynamic_cmp.loc[dynamic_cmp["components"].map(len) > 0].merge(static_components, on="uuid", how="inner")
+
+
+def static_combo_saving(row):
+    return np.nansum([row[c] for c in row["components"]])
+
+
+dynamic_cmp["static_saving_est"] = dynamic_cmp.apply(static_combo_saving, axis=1)
+dynamic_cmp["dynamic_scenario_loss"] = dynamic_cmp["total_loss"]
+dynamic_cmp["static_scenario_loss_est"] = (dynamic_cmp["base_total_loss"] - dynamic_cmp["static_saving_est"]).clip(lower=0)
+dynamic_cmp["dynamic_saving_vs_base"] = dynamic_cmp["base_total_loss"] - dynamic_cmp["dynamic_scenario_loss"]
+dynamic_cmp["static_saving_vs_base"] = dynamic_cmp["base_total_loss"] - dynamic_cmp["static_scenario_loss_est"]
+dynamic_cmp["saving_gap_dynamic_minus_static"] = (
+    dynamic_cmp["dynamic_saving_vs_base"] - dynamic_cmp["static_saving_vs_base"]
+)
+
+scenario_label = {
+    "SvB_Attic": "Roof insul.",
+    "SvB_Window": "Window insul.",
+    "SvB_Envelope": "Facade insul.",
+    "SvB_Attic_Window": "Roof + Window",
+    "SvB_Attic_Envelope": "Roof + Facade",
+    "SvB_Envelope_Window": "Facade + Window",
+    "SvB_Attic_Envelope_Window": "Roof + Facade + Window",
+}
+
+scenario_order = [
+    "SvB_Attic",
+    "SvB_Window",
+    "SvB_Envelope",
+    "SvB_Attic_Window",
+    "SvB_Attic_Envelope",
+    "SvB_Envelope_Window",
+    "SvB_Attic_Envelope_Window",
+]
+
+summary = (
+    dynamic_cmp.groupby("scenario", as_index=False)
+    .agg(
+        buildings=("uuid", "nunique"),
+        mean_svb_base_heat_loss=("base_total_loss", "mean"),
+        dynamic_mean_scenario_loss=("dynamic_scenario_loss", "mean"),
+        static_mean_scenario_loss_est=("static_scenario_loss_est", "mean"),
+        dynamic_mean_window_saving=("delta_window_loss", "mean"),
+        dynamic_mean_wall_saving=("delta_wall_loss", "mean"),
+        dynamic_mean_saving=("dynamic_saving_vs_base", "mean"),
+        dynamic_mean_saving_pct=("total_saving_pct", "mean"),
+        static_mean_saving=("static_saving_vs_base", "mean"),
+        mean_gap_dynamic_minus_static=("saving_gap_dynamic_minus_static", "mean"),
+    )
+)
+
+summary["scenario"] = pd.Categorical(summary["scenario"], categories=scenario_order, ordered=True)
+summary = summary.sort_values("scenario").copy()
+summary["ECM scenario"] = summary["scenario"].map(scenario_label).fillna(summary["scenario"])
+summary = summary[
+    [
+        "ECM scenario",
+        "buildings",
+        "mean_svb_base_heat_loss",
+        "dynamic_mean_scenario_loss",
+        "static_mean_scenario_loss_est",
+        "dynamic_mean_window_saving",
+        "dynamic_mean_wall_saving",
+        "dynamic_mean_saving",
+        "dynamic_mean_saving_pct",
+        "static_mean_saving",
+        "mean_gap_dynamic_minus_static",
+    ]
+]
+
+summary.round(2)
+```
+
+## Mean Heat-Loss Saving Comparison
+
+```{python}
+plot_df = summary.copy()
+x = np.arange(len(plot_df))
+bar_w = 0.38
+
+plt.figure(figsize=(12, 5))
+plt.bar(
+    x - bar_w / 2,
+    plot_df["dynamic_mean_saving"],
+    width=bar_w,
+    color="#4ea8de",
+    edgecolor="#77c6f5",
+    label="Dynamic saving vs SvB_Base",
+)
+plt.bar(
+    x + bar_w / 2,
+    plot_df["static_mean_saving"],
+    width=bar_w,
+    color="#f4a261",
+    edgecolor="#ffbf86",
+    label="Static saving vs SvB_Base (mapped)",
+)
+
+plt.xticks(x, plot_df["ECM scenario"], rotation=20, ha="right")
+plt.ylabel("Mean saving vs SvB_Base (WindowLoss + WallLoss)")
+plt.title("Dynamic vs Static Saving Relative to SvB_Base")
+plt.grid(axis="y", linestyle="--", alpha=0.25)
+plt.legend()
+plt.tight_layout()
+plt.show()
+```
+
+## Building-Level Dynamic vs Static Comparison
+
+```{python}
+plt.figure(figsize=(6.2, 6))
+plt.scatter(
+    dynamic_cmp["static_saving_vs_base"],
+    dynamic_cmp["dynamic_saving_vs_base"],
+    alpha=0.4,
+    s=26,
+    color="#7dd3fc",
+    edgecolor="#0369a1",
+    linewidth=0.35,
+)
+
+low = np.nanmin([dynamic_cmp["static_saving_vs_base"].min(), dynamic_cmp["dynamic_saving_vs_base"].min()])
+high = np.nanmax([dynamic_cmp["static_saving_vs_base"].max(), dynamic_cmp["dynamic_saving_vs_base"].max()])
+plt.plot([low, high], [low, high], "--", color="#f97316", linewidth=1.2, label="1:1 line")
+
+plt.xlabel("Static saving vs SvB_Base")
+plt.ylabel("Dynamic saving vs SvB_Base")
+plt.title("Building-Level Saving Relative to SvB_Base")
+plt.grid(alpha=0.25)
+plt.legend()
+plt.tight_layout()
+plt.show()
+```
+
+## Largest Scenario-Level Gaps
+
+```{python}
+top_gaps = (
+    dynamic_cmp.assign(abs_gap=lambda d: d["saving_gap_dynamic_minus_static"].abs())
+    .sort_values("abs_gap", ascending=False)
+    .loc[
+        :,
+        [
+            "scenario",
+            "uuid",
+            "dynamic_saving_vs_base",
+            "static_saving_vs_base",
+            "saving_gap_dynamic_minus_static",
+        ],
+    ]
+    .head(15)
+)
+
+top_gaps["scenario"] = top_gaps["scenario"].map(scenario_label).fillna(top_gaps["scenario"])
+top_gaps.rename(
+    columns={
+        "scenario": "ECM scenario",
+        "dynamic_saving_vs_base": "Dynamic saving vs SvB_Base",
+        "static_saving_vs_base": "Static saving vs SvB_Base",
+        "saving_gap_dynamic_minus_static": "Dynamic - Static",
+    },
+    inplace=True,
+)
+
+top_gaps.round(2)
+```
+
+## Assumptions
+
+1. Dynamic heat-loss saving is computed per scenario/building as `(SvB_Base - Scenario)` for:
+   - `WindowLoss`
+   - `WallLoss`
+   - `TotalLoss = WindowLoss + WallLoss`
+2. Static heat-loss saving is estimated by mapping columns to ECM components:
+   - Roof insul. -> `Wind Insulation 20 cm new insulation`
+   - Facade insul. -> `Facade insulation 10 cm new insulation`
+   - Window insul. -> `Third window`
+3. Combination scenarios in Static are approximated as the sum of mapped single-component savings.
+4. Static values are converted to saving magnitude (absolute value), then compared against the same `SvB_Base` heat-loss reference.

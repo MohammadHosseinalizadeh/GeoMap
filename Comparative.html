@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Dynamic vs Static Heat-Loss Saving Comparison</title>
+<title>Dynamic vs Static Component Saving Comparison</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -49,7 +49,7 @@ ul.task-list li input[type="checkbox"] {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Dynamic vs Static Heat-Loss Saving Comparison</h1>
+<h1 class="title">Dynamic vs Static Component Saving Comparison</h1>
 </div>
 
 
@@ -68,17 +68,25 @@ ul.task-list li input[type="checkbox"] {
 
 <section id="purpose" class="level2">
 <h2 class="anchored" data-anchor-id="purpose">Purpose</h2>
-<p>This report compares <strong>heat-loss saving</strong> between <code>Dynamic_SvB.json</code> and <code>Static_SvB.json</code>.</p>
+<p>This report compares <strong>component-level saving</strong> between dynamic and static SvB outputs.</p>
 <ul>
-<li>Dynamic saving is computed per building as:<br>
-<code>Baseline (WindowLoss + WallLoss) - Scenario (WindowLoss + WallLoss)</code></li>
-<li>Static saving is mapped from static measures to ECM components and compared on the same building UUIDs.</li>
+<li>Dynamic savings are computed per building as:
+<ul>
+<li>Facade saving = <code>Base WallLoss - Scenario WallLoss</code></li>
+<li>Window saving = <code>Base WindowLoss - Scenario WindowLoss</code></li>
+<li>Heat-recovery (HP) saving = <code>Scenario HeatRecovery - Base HeatRecovery</code> (opposite sign)</li>
+<li>Roof saving = <code>Base RoofMetric - Scenario RoofMetric</code></li>
+</ul></li>
+<li>Static saving is mapped from static measures to ECM components (<code>Roof</code>, <code>Facade</code>, <code>Window</code>, <code>HeatRecovery</code>) and compared on the same building UUIDs.</li>
 </ul>
 </section>
 <section id="load-and-prepare-data" class="level2">
 <h2 class="anchored" data-anchor-id="load-and-prepare-data">Load And Prepare Data</h2>
-<div id="aee57f25" class="cell" data-execution_count="1">
-<div class="cell-output cell-output-display" data-execution_count="1">
+</section>
+<section id="energy-class-percentage-circle-plot" class="level2">
+<h2 class="anchored" data-anchor-id="energy-class-percentage-circle-plot">Energy-Class Percentage Circle Plot</h2>
+<div id="936147b8" class="cell" data-execution_count="2">
+<div class="cell-output cell-output-display">
 <div>
 
 
@@ -86,129 +94,78 @@ ul.task-list li input[type="checkbox"] {
 <thead>
 <tr class="header">
 <th data-quarto-table-cell-role="th"></th>
-<th data-quarto-table-cell-role="th">ECM scenario</th>
-<th data-quarto-table-cell-role="th">buildings</th>
-<th data-quarto-table-cell-role="th">dynamic_mean_window_saving</th>
-<th data-quarto-table-cell-role="th">dynamic_mean_wall_saving</th>
-<th data-quarto-table-cell-role="th">dynamic_mean_saving</th>
-<th data-quarto-table-cell-role="th">dynamic_mean_saving_pct</th>
-<th data-quarto-table-cell-role="th">static_mean_saving</th>
-<th data-quarto-table-cell-role="th">mean_gap_dynamic_minus_static</th>
+<th data-quarto-table-cell-role="th">Class</th>
+<th data-quarto-table-cell-role="th">Buildings</th>
+<th data-quarto-table-cell-role="th">Share (%)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td data-quarto-table-cell-role="th">0</td>
-<td>Roof insul.</td>
-<td>21</td>
-<td>-0.05</td>
-<td>-0.03</td>
-<td>-0.08</td>
-<td>-0.34</td>
-<td>10.88</td>
-<td>-10.96</td>
+<td>A</td>
+<td>0</td>
+<td>0.0</td>
 </tr>
 <tr class="even">
-<td data-quarto-table-cell-role="th">6</td>
-<td>Window insul.</td>
-<td>21</td>
-<td>9.58</td>
-<td>-0.21</td>
-<td>9.37</td>
-<td>43.07</td>
-<td>13.87</td>
-<td>-4.50</td>
-</tr>
-<tr class="odd">
-<td data-quarto-table-cell-role="th">4</td>
-<td>Facade insul.</td>
-<td>21</td>
-<td>-0.09</td>
-<td>2.00</td>
-<td>1.91</td>
-<td>8.55</td>
-<td>12.82</td>
-<td>-10.91</td>
-</tr>
-<tr class="even">
-<td data-quarto-table-cell-role="th">3</td>
-<td>Roof + Window</td>
-<td>21</td>
-<td>9.55</td>
-<td>-0.24</td>
-<td>9.31</td>
-<td>42.81</td>
-<td>24.75</td>
-<td>-15.44</td>
-</tr>
-<tr class="odd">
 <td data-quarto-table-cell-role="th">1</td>
-<td>Roof + Facade</td>
-<td>21</td>
-<td>-0.15</td>
-<td>1.99</td>
-<td>1.84</td>
-<td>8.25</td>
-<td>23.70</td>
-<td>-21.86</td>
-</tr>
-<tr class="even">
-<td data-quarto-table-cell-role="th">5</td>
-<td>Facade + Window</td>
-<td>21</td>
-<td>9.53</td>
-<td>1.90</td>
-<td>11.43</td>
-<td>52.27</td>
-<td>26.68</td>
-<td>-15.26</td>
+<td>B</td>
+<td>0</td>
+<td>0.0</td>
 </tr>
 <tr class="odd">
 <td data-quarto-table-cell-role="th">2</td>
-<td>Roof + Facade + Window</td>
-<td>21</td>
-<td>9.50</td>
-<td>1.88</td>
-<td>11.38</td>
-<td>52.06</td>
-<td>37.57</td>
-<td>-26.19</td>
+<td>C</td>
+<td>0</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">3</td>
+<td>D</td>
+<td>0</td>
+<td>0.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">4</td>
+<td>E</td>
+<td>7</td>
+<td>70.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">5</td>
+<td>F</td>
+<td>3</td>
+<td>30.0</td>
+</tr>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">6</td>
+<td>G</td>
+<td>0</td>
+<td>0.0</td>
+</tr>
+<tr class="even">
+<td data-quarto-table-cell-role="th">7</td>
+<td>Unknown</td>
+<td>0</td>
+<td>0.0</td>
 </tr>
 </tbody>
 </table>
 
 </div>
 </div>
-</div>
-</section>
-<section id="mean-heat-loss-saving-comparison" class="level2">
-<h2 class="anchored" data-anchor-id="mean-heat-loss-saving-comparison">Mean Heat-Loss Saving Comparison</h2>
-<div id="0183fdb8" class="cell" data-execution_count="2">
 <div class="cell-output cell-output-display">
 <div>
 <figure class="figure">
-<p><img src="Comparative_files/figure-html/cell-3-output-1.png" width="1142" height="470" class="figure-img"></p>
+<p><img src="Comparative_files/figure-html/cell-3-output-2.png" width="1190" height="451" class="figure-img"></p>
 </figure>
 </div>
 </div>
 </div>
 </section>
-<section id="building-level-dynamic-vs-static-comparison" class="level2">
-<h2 class="anchored" data-anchor-id="building-level-dynamic-vs-static-comparison">Building-Level Dynamic vs Static Comparison</h2>
-<div id="194c10cc" class="cell" data-execution_count="3">
+<section id="relation-between-static-and-dynamic-for-combined-ecms" class="level2">
+<h2 class="anchored" data-anchor-id="relation-between-static-and-dynamic-for-combined-ecms">Relation Between Static And Dynamic For Combined ECMs</h2>
+<div id="e9980ed8" class="cell" data-execution_count="3">
 <div class="cell-output cell-output-display">
-<div>
-<figure class="figure">
-<p><img src="Comparative_files/figure-html/cell-4-output-1.png" width="585" height="566" class="figure-img"></p>
-</figure>
-</div>
-</div>
-</div>
-</section>
-<section id="largest-scenario-level-gaps" class="level2">
-<h2 class="anchored" data-anchor-id="largest-scenario-level-gaps">Largest Scenario-Level Gaps</h2>
-<div id="440af209" class="cell" data-execution_count="4">
-<div class="cell-output cell-output-display" data-execution_count="4">
 <div>
 
 
@@ -216,133 +173,156 @@ ul.task-list li input[type="checkbox"] {
 <thead>
 <tr class="header">
 <th data-quarto-table-cell-role="th"></th>
-<th data-quarto-table-cell-role="th">ECM scenario</th>
-<th data-quarto-table-cell-role="th">uuid</th>
-<th data-quarto-table-cell-role="th">Dynamic saving</th>
-<th data-quarto-table-cell-role="th">Static saving</th>
-<th data-quarto-table-cell-role="th">Dynamic - Static</th>
+<th data-quarto-table-cell-role="th">Model</th>
+<th data-quarto-table-cell-role="th">Equation (Dynamic vs Static)</th>
+<th data-quarto-table-cell-role="th">R²</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td data-quarto-table-cell-role="th">139</td>
-<td>Roof + Facade + Window</td>
-<td>98913e26-20e9-4158-8954-113c02aa5060</td>
-<td>9.87</td>
-<td>98.13</td>
-<td>-88.25</td>
+<td data-quarto-table-cell-role="th">0</td>
+<td>Linear</td>
+<td>y = 1.4281x + -12.4440</td>
+<td>0.3672</td>
 </tr>
 <tr class="even">
-<td data-quarto-table-cell-role="th">133</td>
-<td>Roof + Window</td>
-<td>98913e26-20e9-4158-8954-113c02aa5060</td>
-<td>7.78</td>
-<td>86.33</td>
-<td>-78.55</td>
+<td data-quarto-table-cell-role="th">1</td>
+<td>Quadratic</td>
+<td>y = 0.017571x² + 0.1613x + 7.0819</td>
+<td>0.3848</td>
 </tr>
+</tbody>
+</table>
+
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Comparative_files/figure-html/cell-4-output-2.png" width="816" height="604" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="additivity-check-for-ecm-combinations-interaction" class="level2">
+<h2 class="anchored" data-anchor-id="additivity-check-for-ecm-combinations-interaction">Additivity Check For ECM Combinations (Interaction)</h2>
+<div id="a8f2756a" class="cell" data-execution_count="4">
+<div class="cell-output cell-output-display">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">component_count</th>
+<th data-quarto-table-cell-role="th">rows</th>
+<th data-quarto-table-cell-role="th">mean_dynamic_interaction</th>
+<th data-quarto-table-cell-role="th">mean_static_interaction</th>
+</tr>
+</thead>
+<tbody>
 <tr class="odd">
-<td data-quarto-table-cell-role="th">135</td>
-<td>Facade + Window</td>
-<td>98913e26-20e9-4158-8954-113c02aa5060</td>
-<td>9.99</td>
-<td>87.58</td>
-<td>-77.59</td>
+<td data-quarto-table-cell-role="th">0</td>
+<td>2</td>
+<td>60</td>
+<td>5.8198</td>
+<td>0.0</td>
 </tr>
 <tr class="even">
-<td data-quarto-table-cell-role="th">136</td>
-<td>Window insul.</td>
-<td>98913e26-20e9-4158-8954-113c02aa5060</td>
-<td>7.89</td>
-<td>75.79</td>
-<td>-67.90</td>
+<td data-quarto-table-cell-role="th">1</td>
+<td>3</td>
+<td>40</td>
+<td>16.6994</td>
+<td>0.0</td>
 </tr>
 <tr class="odd">
-<td data-quarto-table-cell-role="th">146</td>
-<td>Roof + Facade + Window</td>
-<td>548306ef-b26f-4edf-9809-4102ce3fe73c</td>
-<td>4.37</td>
-<td>38.72</td>
-<td>-34.35</td>
+<td data-quarto-table-cell-role="th">2</td>
+<td>4</td>
+<td>10</td>
+<td>31.7277</td>
+<td>0.0</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Comparative_files/figure-html/cell-5-output-2.png" width="816" height="604" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="building-level-5x2-panels-10-buildings-per-page" class="level2">
+<h2 class="anchored" data-anchor-id="building-level-5x2-panels-10-buildings-per-page">Building-Level 5x2 Panels (10 Buildings Per Page)</h2>
+<div id="d9913608" class="cell" data-execution_count="5">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Comparative_files/figure-html/cell-6-output-1.png" width="3001" height="3807" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="saving-vs-area-static-and-dynamic-in-separate-plots" class="level2">
+<h2 class="anchored" data-anchor-id="saving-vs-area-static-and-dynamic-in-separate-plots">Saving vs Area (Static And Dynamic In Separate Plots)</h2>
+<div id="f9326868" class="cell" data-execution_count="6">
+<div class="cell-output cell-output-stdout">
+<pre><code>Rows used for area-relation analysis (combined ECMs): 110</code></pre>
+</div>
+</div>
+<div id="a8788c5b" class="cell" data-execution_count="7">
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Comparative_files/figure-html/cell-8-output-1.png" width="872" height="613" class="figure-img"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="Comparative_files/figure-html/cell-8-output-2.png" width="872" height="613" class="figure-img"></p>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-quarto-postprocess="true" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">Dataset</th>
+<th data-quarto-table-cell-role="th">Linear R²</th>
+<th data-quarto-table-cell-role="th">Quadratic R²</th>
+<th data-quarto-table-cell-role="th">Pearson r</th>
+<th data-quarto-table-cell-role="th">Rows</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td data-quarto-table-cell-role="th">0</td>
+<td>Static</td>
+<td>0.0674</td>
+<td>0.0878</td>
+<td>-0.2595</td>
+<td>110</td>
 </tr>
 <tr class="even">
-<td data-quarto-table-cell-role="th">46</td>
-<td>Roof + Facade</td>
-<td>fe454801-6a3c-433f-b152-11d2c9436dd6</td>
-<td>2.04</td>
-<td>35.54</td>
-<td>-33.50</td>
-</tr>
-<tr class="odd">
-<td data-quarto-table-cell-role="th">95</td>
-<td>Roof + Facade</td>
-<td>02f9fe2a-02cb-4014-82ba-cf0943c07c44</td>
-<td>2.17</td>
-<td>35.02</td>
-<td>-32.85</td>
-</tr>
-<tr class="even">
-<td data-quarto-table-cell-role="th">142</td>
-<td>Facade + Window</td>
-<td>548306ef-b26f-4edf-9809-4102ce3fe73c</td>
-<td>4.38</td>
-<td>36.61</td>
-<td>-32.23</td>
-</tr>
-<tr class="odd">
-<td data-quarto-table-cell-role="th">18</td>
-<td>Roof + Facade</td>
-<td>3aea3702-8e11-465a-b867-503aa61f84e5</td>
-<td>2.07</td>
-<td>34.10</td>
-<td>-32.03</td>
-</tr>
-<tr class="even">
-<td data-quarto-table-cell-role="th">11</td>
-<td>Roof + Facade</td>
-<td>4a36f145-60bb-41ad-b327-8b6e4bc05489</td>
-<td>1.99</td>
-<td>33.98</td>
-<td>-31.99</td>
-</tr>
-<tr class="odd">
-<td data-quarto-table-cell-role="th">4</td>
-<td>Roof + Facade</td>
-<td>0ddb6264-1b79-4d04-a846-3294946d660a</td>
-<td>3.78</td>
-<td>34.63</td>
-<td>-30.85</td>
-</tr>
-<tr class="even">
-<td data-quarto-table-cell-role="th">88</td>
-<td>Roof + Facade</td>
-<td>6e662a59-3353-419e-bc0c-443a41a8d1d2</td>
-<td>1.60</td>
-<td>32.31</td>
-<td>-30.71</td>
-</tr>
-<tr class="odd">
-<td data-quarto-table-cell-role="th">67</td>
-<td>Roof + Facade</td>
-<td>3c06007b-0e5b-4f88-aa09-2a415606ffc4</td>
-<td>2.55</td>
-<td>32.90</td>
-<td>-30.35</td>
-</tr>
-<tr class="even">
-<td data-quarto-table-cell-role="th">140</td>
-<td>Roof + Window</td>
-<td>548306ef-b26f-4edf-9809-4102ce3fe73c</td>
-<td>3.37</td>
-<td>33.51</td>
-<td>-30.14</td>
-</tr>
-<tr class="odd">
-<td data-quarto-table-cell-role="th">48</td>
-<td>Roof + Facade + Window</td>
-<td>fe454801-6a3c-433f-b152-11d2c9436dd6</td>
-<td>14.86</td>
-<td>43.73</td>
-<td>-28.88</td>
+<td data-quarto-table-cell-role="th">1</td>
+<td>Dynamic</td>
+<td>0.0028</td>
+<td>0.0139</td>
+<td>-0.0526</td>
+<td>110</td>
 </tr>
 </tbody>
 </table>
@@ -350,25 +330,6 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 </div>
-</section>
-<section id="assumptions" class="level2">
-<h2 class="anchored" data-anchor-id="assumptions">Assumptions</h2>
-<ol type="1">
-<li>Dynamic heat-loss saving is computed per scenario/building as <code>(SvB_Base - Scenario)</code> for:
-<ul>
-<li><code>WindowLoss</code></li>
-<li><code>WallLoss</code></li>
-<li><code>TotalLoss = WindowLoss + WallLoss</code></li>
-</ul></li>
-<li>Static heat-loss saving is estimated by mapping columns to ECM components:
-<ul>
-<li>Roof insul. -&gt; <code>Wind Insulation 20 cm new insulation</code></li>
-<li>Facade insul. -&gt; <code>Facade insulation 10 cm new insulation</code></li>
-<li>Window insul. -&gt; <code>Third window</code></li>
-</ul></li>
-<li>Combination scenarios in Static are approximated as the sum of mapped single-component savings.</li>
-<li>Static values are compared by absolute magnitude to represent saving amount.</li>
-</ol>
 </section>
 
 </main>

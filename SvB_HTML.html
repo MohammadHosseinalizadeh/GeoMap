@@ -23,6 +23,631 @@
   z-index: 1;
   background: none;
 }
+
+:root {
+  --panel-surface: rgba(248, 251, 255, 0.72);
+  --panel-border: rgba(255, 255, 255, 0.9);
+  --filter-bg-1: rgba(255, 255, 255, 0.82);
+  --filter-bg-2: rgba(242, 247, 255, 0.68);
+  --filter-border: rgba(148, 163, 184, 0.34);
+  --filter-border-strong: rgba(59, 130, 246, 0.45);
+  --filter-text: #0f172a;
+  --filter-text-soft: #5b6b83;
+  --filter-accent: #2563eb;
+  --filter-accent-soft: rgba(37, 99, 235, 0.17);
+}
+
+#energy-panel {
+  background: var(--panel-surface) !important;
+  border: 1px solid var(--panel-border) !important;
+  backdrop-filter: blur(22px) saturate(170%) !important;
+  box-shadow:
+    0 22px 48px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  color: var(--filter-text) !important;
+  font-family: "SF Pro Text", "SF Pro Display", "Segoe UI", Arial, sans-serif !important;
+}
+
+#panel-title {
+  color: #0b1220 !important;
+}
+
+#panel-toggle {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: #1d4ed8 !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
+  box-shadow: 0 6px 18px rgba(59, 130, 246, 0.16) !important;
+}
+
+#selected-building-status {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: #1e3a5f !important;
+  border: 1px solid rgba(148, 163, 184, 0.36) !important;
+}
+
+#panel-content table th,
+#panel-content table td {
+  color: #1f2937;
+}
+
+#panel-content table th {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+  padding-bottom: 6px;
+}
+
+#panel-content table td {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.energy-treemap {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.energy-treemap-tile {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.energy-treemap-class {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.energy-treemap-value {
+  font-size: 11px;
+  line-height: 1.1;
+}
+
+.energy-treemap-footnote {
+  margin-top: 6px;
+  font-size: 10px;
+  color: #475569;
+}
+
+.energy-treemap-legend {
+  margin-top: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+}
+
+.energy-treemap-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 10px;
+  color: #1f2937;
+  line-height: 1.2;
+}
+
+.energy-treemap-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: 0 0 10px;
+}
+
+#panel-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+#panel-content::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.5);
+  border-radius: 999px;
+}
+
+#panel-content::-webkit-scrollbar-track {
+  background: rgba(226, 232, 240, 0.6);
+}
+
+#building-info-sidebar {
+  background: rgba(248, 251, 255, 0.78) !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow:
+    0 22px 48px rgba(15, 23, 42, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(20px) saturate(170%) !important;
+  color: #0f172a !important;
+}
+
+#building-sidebar-title {
+  color: #0b1220 !important;
+}
+
+#building-sidebar-close {
+  color: #475569 !important;
+}
+
+#building-sidebar-body {
+  color: #334155 !important;
+}
+
+.filter-card {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid var(--filter-border);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at top right, rgba(147, 197, 253, 0.34), transparent 48%),
+    linear-gradient(165deg, var(--filter-bg-1), var(--filter-bg-2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 28px rgba(30, 64, 175, 0.09);
+}
+
+.filter-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--filter-text);
+  margin-bottom: 8px;
+}
+
+.filter-group {
+  margin-top: 12px;
+}
+
+.filter-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--filter-text-soft);
+  margin-bottom: 6px;
+}
+
+.filter-select {
+  width: 100%;
+  padding: 9px 34px 9px 11px;
+  border: 1px solid var(--filter-border);
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(241, 245, 255, 0.88));
+  color: var(--filter-text);
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #3b82f6 50%),
+    linear-gradient(135deg, #3b82f6 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) calc(50% - 2px),
+    calc(100% - 11px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.filter-select:hover {
+  border-color: var(--filter-border-strong);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 1), rgba(238, 246, 255, 0.95));
+}
+
+.filter-select:focus {
+  border-color: var(--filter-accent);
+  box-shadow: 0 0 0 3px var(--filter-accent-soft);
+}
+
+.filter-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #334155;
+  user-select: none;
+  line-height: 1.3;
+}
+
+.filter-check input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--filter-accent);
+  transform: translateY(-0.5px);
+}
+
+.filter-check-stack {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filter-check-stack .filter-check {
+  margin-top: 0;
+}
+
+.checkbox-filter-box {
+  margin-top: 6px;
+  padding: 10px 11px;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  border-radius: 11px;
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.9), rgba(242, 247, 255, 0.78));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.checkbox-filter-row-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.filter-count {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #475569;
+}
+
+.filter-section-divider {
+  height: 1px;
+  margin: 12px 0 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.08),
+    rgba(148, 163, 184, 0.55),
+    rgba(148, 163, 184, 0.08)
+  );
+}
+
+.uuid-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.uuid-filter-input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--filter-border-strong);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.uuid-filter-input:focus {
+  border-color: var(--filter-accent);
+  box-shadow: 0 0 0 3px var(--filter-accent-soft);
+  background: rgba(255, 255, 255, 1);
+}
+
+.uuid-filter-button {
+  border: 1px solid var(--filter-border-strong);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.95), rgba(37, 99, 235, 0.92));
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 8px 9px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.uuid-filter-button:hover {
+  box-shadow: 0 5px 14px rgba(37, 99, 235, 0.25);
+}
+
+.uuid-filter-button:active {
+  transform: translateY(1px);
+}
+
+.uuid-filter-button.secondary {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(241, 245, 255, 0.9));
+  color: #334155;
+}
+
+.uuid-filter-feedback {
+  margin-top: 6px;
+  font-size: 10px;
+  color: #475569;
+  line-height: 1.3;
+}
+
+.uuid-filter-feedback.error {
+  color: #b91c1c;
+}
+
+.uuid-filter-selected {
+  margin-top: 7px;
+  max-height: 112px;
+  overflow: auto;
+  padding: 6px 8px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.uuid-filter-selected::-webkit-scrollbar {
+  width: 7px;
+}
+
+.uuid-filter-selected::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.55);
+  border-radius: 999px;
+}
+
+.uuid-filter-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  color: #1e293b;
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.3);
+}
+
+.uuid-filter-item:last-child {
+  border-bottom: none;
+}
+
+.uuid-filter-item input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  accent-color: var(--filter-accent);
+}
+
+.uuid-filter-empty {
+  font-size: 10px;
+  color: #64748b;
+}
+
+.filter-primary-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #0f172a;
+  margin-bottom: 8px;
+}
+
+.filters-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--filter-border);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(240, 246, 255, 0.86));
+  color: var(--filter-text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.filters-toggle:hover {
+  border-color: var(--filter-border-strong);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(236, 246, 255, 0.92));
+}
+
+.filters-toggle:focus {
+  outline: none;
+  border-color: var(--filter-accent);
+  box-shadow: 0 0 0 3px var(--filter-accent-soft);
+}
+
+.filters-toggle-icon {
+  font-size: 12px;
+  color: #2563eb;
+  transition: transform 0.2s ease;
+}
+
+.filters-toggle[aria-expanded="true"] .filters-toggle-icon {
+  transform: rotate(180deg);
+}
+
+.filters-body {
+  margin-top: 9px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.45);
+}
+
+.energy-class-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.energy-class-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(243, 247, 255, 0.88));
+  color: #334155;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.energy-class-chip:hover {
+  border-color: rgba(59, 130, 246, 0.5);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 1), rgba(236, 246, 255, 0.96));
+}
+
+.energy-class-chip input[type="checkbox"] {
+  width: 13px;
+  height: 13px;
+  accent-color: var(--filter-accent);
+}
+
+.year-filter-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.year-filter-fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.year-filter-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.year-filter-tag {
+  display: inline-block;
+  align-self: flex-start;
+  background: rgba(241, 245, 255, 0.92);
+  border: 1px solid var(--filter-border);
+  border-bottom: 0;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  color: var(--filter-text);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  padding: 5px 8px;
+}
+
+.year-filter-field:focus-within .year-filter-tag {
+  background: var(--filter-accent);
+  border-color: var(--filter-accent);
+  color: #ffffff;
+}
+
+.year-filter-input {
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--filter-border-strong);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.year-filter-input:focus {
+  border-color: var(--filter-accent);
+  box-shadow: 0 0 0 3px var(--filter-accent-soft);
+  background: rgba(255, 255, 255, 1);
+}
+
+.year-filter-separator {
+  padding: 0 2px 9px;
+  color: #64748b;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.year-filter-slider {
+  position: relative;
+  height: 24px;
+}
+
+.year-slider-track,
+.year-slider-range {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  height: 5px;
+  border-radius: 999px;
+}
+
+.year-slider-track {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+.year-slider-range {
+  background: linear-gradient(90deg, #60a5fa 0%, #3b82f6 55%, #2563eb 100%);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.32);
+}
+
+.year-slider {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  pointer-events: none;
+  -webkit-appearance: none;
+  background: none;
+}
+
+.year-slider::-webkit-slider-runnable-track {
+  background: transparent;
+  border: 0;
+}
+
+.year-slider::-webkit-slider-thumb {
+  pointer-events: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: linear-gradient(145deg, #60a5fa, #2563eb);
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.32);
+  cursor: pointer;
+  margin-top: 0;
+  -webkit-appearance: none;
+}
+
+.year-slider::-moz-range-track {
+  background: transparent;
+  border: 0;
+}
+
+.year-slider::-moz-range-thumb {
+  pointer-events: auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: linear-gradient(145deg, #60a5fa, #2563eb);
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.32);
+  cursor: pointer;
+}
     </style>
   </head>
   <body>
@@ -31,131 +656,190 @@
   
     <div id="energy-panel" style="
     position:absolute;
-    bottom:30px;
-    right:30px;
-    background:white;
-    padding:20px;
-    border-radius:10px;
-    box-shadow:0 0 15px rgba(0,0,0,0.3);
+    top:16px;
+    left:16px;
+    bottom:16px;
+    right:auto;
+    background:rgba(255,255,255,0.96);
+    padding:14px;
+    border-radius:12px;
+    box-shadow:0 12px 28px rgba(0,0,0,0.28);
     font-family:Arial;
     font-size:14px;
     z-index:1000;
-    min-width:450px;
+    width:min(440px, calc(100vw - 32px));
+    overflow:hidden;
     transition:all 0.3s ease;
     ">
 
-    <div style="display:flex; justify-content:space-between; align-items:center;">
+    <div id="panel-header" style="display:flex; justify-content:space-between; align-items:center; min-height:26px;">
 
     <b id="panel-title" style="font-size:16px;">SvB buildings Overview (1961)</b>
 
     <div id="panel-toggle" style="
     cursor:pointer;
-    font-size:22px;
-    padding-left:10px;
+    font-size:16px;
+    width:24px;
+    height:24px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:999px;
+    border:1px solid rgba(15,23,42,0.2);
+    background:rgba(255,255,255,0.92);
+    color:#0f172a;
+    user-select:none;
     ">
-    ☰
+    ‹
     </div>
 
     </div>
 
-    <div id="panel-content">
+    <div id="panel-content" style="margin-top:8px; max-height:calc(100% - 38px); overflow:auto;">
 
-    <br>
+    <div class="filter-card">
+      <div class="filter-primary-label">1. Select Area</div>
+      <select id="owner-filter-select" class="filter-select">
+        <option value="__ALL_TARGET__">All buildings</option>
+        <option value="AB SVENSKA BOSTÄDER">AB Svenska Bostäder</option>
+        <option value="AKTIEBOLAGET STADSHOLMEN">Aktiebolaget Stadsholmen</option>
+        <option value="__AB_SODERORT__">Söderort (0180C1-0180C2)</option>
+        <option value="__AB_INNERSTADEN__">Innerstaden (0180C3-0180C4)</option>
+        <option value="__AB_JARVA__">Järva (0180C6)</option>
+        <option value="__AB_VASTERORT__">Västerort (0180C5)</option>
+        <option value="__NONE_OF_LISTED_CATEGORIES__">None of listed categories</option>
+      </select>
 
-    <table style="width:100%; border-collapse:collapse;">
-    <thead>
-    <tr>
-    <th style="text-align:left;">Class</th>
-    <th style="text-align:center;">Has EPC</th>
-    <th style="text-align:center;">DH connected</th>
-    <th style="text-align:right;">Heated Area (m²)</th>
-    </tr>
-    </thead>
+      <button id="filters-toggle" type="button" class="filters-toggle" aria-expanded="false" aria-controls="filters-body">
+        <span>Filters</span>
+        <span class="filters-toggle-icon">▾</span>
+      </button>
 
-    <tbody>
-    
-        <tr>
-            <td style="padding:6px;">
-                <span style="color:rgb(0,160,0);">■</span> A
-            </td>
-            <td style="text-align:center;">0</td>
-            <td style="text-align:center;">0</td>
-            <td style="text-align:right;">0</td>
-        </tr>
-        
-        <tr>
-            <td style="padding:6px;">
-                <span style="color:rgb(80,200,0);">■</span> B
-            </td>
-            <td style="text-align:center;">11</td>
-            <td style="text-align:center;">10</td>
-            <td style="text-align:right;">32,443</td>
-        </tr>
-        
-        <tr>
-            <td style="padding:6px;">
-                <span style="color:rgb(170,220,0);">■</span> C
-            </td>
-            <td style="text-align:center;">52</td>
-            <td style="text-align:center;">51</td>
-            <td style="text-align:right;">244,594</td>
-        </tr>
-        
-        <tr>
-            <td style="padding:6px;">
-                <span style="color:rgb(255,220,0);">■</span> D
-            </td>
-            <td style="text-align:center;">424</td>
-            <td style="text-align:center;">383</td>
-            <td style="text-align:right;">1,274,586</td>
-        </tr>
-        
-        <tr>
-            <td style="padding:6px;">
-                <span style="color:rgb(255,150,0);">■</span> E
-            </td>
-            <td style="text-align:center;">450</td>
-            <td style="text-align:center;">368</td>
-            <td style="text-align:right;">1,017,201</td>
-        </tr>
-        
-        <tr>
-            <td style="padding:6px;">
-                <span style="color:rgb(255,80,0);">■</span> F
-            </td>
-            <td style="text-align:center;">215</td>
-            <td style="text-align:center;">156</td>
-            <td style="text-align:right;">317,624</td>
-        </tr>
-        
-        <tr>
-            <td style="padding:6px;">
-                <span style="color:rgb(220,0,0);">■</span> G
-            </td>
-            <td style="text-align:center;">228</td>
-            <td style="text-align:center;">33</td>
-            <td style="text-align:right;">97,747</td>
-        </tr>
-        
-        <tr>
-            <td style="padding:6px;">
-                <span style="color:rgb(150,150,150);">■</span> Unknown
-            </td>
-            <td style="text-align:center;">540</td>
-            <td style="text-align:center;">0</td>
-            <td style="text-align:right;">0</td>
-        </tr>
-        
-    <tr style="font-weight:bold;">
-        <td style="padding:6px;">Total</td>
-        <td style="text-align:center;">1920</td>
-        <td style="text-align:center;">1001</td>
-        <td style="text-align:right;">2,984,195</td>
-    </tr>
-    
-    </tbody>
+      <div id="filters-body" class="filters-body" style="display:none;">
+        <div class="filter-primary-label">2. Filters</div>
+        <div class="filter-group">
+          <div class="filter-label">2.1 Select cultural category</div>
+          <select id="filter-kulturhistorisk" class="filter-select">
+            <option value="__ALL__">All categories</option>
+            <option value="__ANY_CULTURAL__">Any cultural category</option>
+            <option value="__NON_CULTURAL__">Non-cultural buildings</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">2.2 Construction period</div>
+          <div class="year-filter-widget">
+            <div class="year-filter-fields">
+              <label class="year-filter-field">
+                <span class="year-filter-tag">Year from</span>
+                <input id="filter-year-min" class="year-filter-input" type="number" inputmode="numeric" />
+              </label>
+              <span class="year-filter-separator">-</span>
+              <label class="year-filter-field">
+                <span class="year-filter-tag">Year up to</span>
+                <input id="filter-year-max" class="year-filter-input" type="number" inputmode="numeric" />
+              </label>
+            </div>
+            <div class="year-filter-slider">
+              <div class="year-slider-track"></div>
+              <div id="year-slider-range" class="year-slider-range"></div>
+              <input id="filter-year-slider-min" class="year-slider" type="range" step="1" />
+              <input id="filter-year-slider-max" class="year-slider" type="range" step="1" />
+            </div>
+          </div>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">2.3 Heated area range</div>
+          <div class="year-filter-widget">
+            <div class="year-filter-fields">
+              <label class="year-filter-field">
+                <span class="year-filter-tag">Area from</span>
+                <input id="filter-area-min" class="year-filter-input" type="number" inputmode="numeric" />
+              </label>
+              <span class="year-filter-separator">-</span>
+              <label class="year-filter-field">
+                <span class="year-filter-tag">Area up to</span>
+                <input id="filter-area-max" class="year-filter-input" type="number" inputmode="numeric" />
+              </label>
+            </div>
+            <div class="year-filter-slider">
+              <div class="year-slider-track"></div>
+              <div id="area-slider-range" class="year-slider-range"></div>
+              <input id="filter-area-slider-min" class="year-slider" type="range" step="1" />
+              <input id="filter-area-slider-max" class="year-slider" type="range" step="1" />
+            </div>
+          </div>
+        </div>
 
-    </table>
+        <div class="filter-section-divider"></div>
+
+        <div class="filter-group">
+          <div class="filter-label">2.4 Energy classes check boxes</div>
+          <div class="checkbox-filter-box">
+            <div class="checkbox-filter-row-label">Energy class</div>
+            <div class="energy-class-grid">
+              <label class="energy-class-chip"><input type="checkbox" name="energy-class-filter" value="A" checked /><span>A</span></label>
+              <label class="energy-class-chip"><input type="checkbox" name="energy-class-filter" value="B" checked /><span>B</span></label>
+              <label class="energy-class-chip"><input type="checkbox" name="energy-class-filter" value="C" checked /><span>C</span></label>
+              <label class="energy-class-chip"><input type="checkbox" name="energy-class-filter" value="D" checked /><span>D</span></label>
+              <label class="energy-class-chip"><input type="checkbox" name="energy-class-filter" value="E" checked /><span>E</span></label>
+              <label class="energy-class-chip"><input type="checkbox" name="energy-class-filter" value="F" checked /><span>F</span></label>
+              <label class="energy-class-chip"><input type="checkbox" name="energy-class-filter" value="G" checked /><span>G</span></label>
+            </div>
+
+            <div class="filter-check-stack">
+              <label class="filter-check">
+                <input id="filter-dh-connected-only" type="checkbox" />
+                <span>2.5 Show only district heating connected buildings</span>
+              </label>
+              <div class="checkbox-filter-row-label" style="margin-top:6px;">2.6 Other check boxes</div>
+              <label class="filter-check">
+                <input id="include-unknown-energy-class" type="checkbox" checked />
+                <span>Unknown energy class</span>
+              </label>
+              <label class="filter-check">
+                <input id="include-unknown-construction-year" type="checkbox" checked />
+                <span>Unknown construction year</span>
+              </label>
+              <label class="filter-check">
+                <input id="include-unknown-area" type="checkbox" checked />
+                <span>Unknown area</span>
+              </label>
+              <label class="filter-check">
+                <input id="show-unknown-no-formular" type="checkbox" />
+                <span>Hide buildings with no FormularId</span>
+              </label>
+              <label class="filter-check">
+                <input id="apply-energy-class-colors" type="checkbox" checked />
+                <span>Apply energy class colors</span>
+              </label>
+              <label class="filter-check">
+                <input id="hide-vent-both-ja" type="checkbox" />
+                <span>Hide VentTypFTX=Ja and VentTypFmed=Ja</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-label">Search for UUID</div>
+          <div class="uuid-filter-controls">
+            <input id="uuid-search-input" class="uuid-filter-input" type="text" placeholder="Search UUID (full or partial)" />
+            <button id="uuid-search-button" type="button" class="uuid-filter-button">Search</button>
+            <button id="uuid-clear-button" type="button" class="uuid-filter-button secondary">Clear</button>
+          </div>
+          <div id="uuid-filter-feedback" class="uuid-filter-feedback">No UUID filter active</div>
+          <div id="uuid-filter-selected" class="uuid-filter-selected">
+            <div class="uuid-filter-empty">Search a UUID and check the IDs to show only those buildings.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="owner-filter-count" class="filter-count">Showing all buildings</div>
+    </div>
+
+    <div id="energy-summary-body" class="energy-treemap" aria-label="Energy class distribution treemap"></div>
+    <div id="energy-summary-footnote" class="energy-treemap-footnote">Energy class distribution (building count)</div>
+    <div id="energy-summary-legend" class="energy-treemap-legend" aria-label="Energy class distribution legend"></div>
 
     <div id="selected-building-status" style="
     margin-top:12px;
@@ -166,47 +850,102 @@
     color:#2a3f63;
     font-size:12px;
     ">
-      Selected building from dashboard: <b>None</b>
+      Selected building: <b>None</b>
     </div>
 
     </div>
 
+    </div>
+
+    <div id="building-info-sidebar" style="
+    position:absolute;
+    top:16px;
+    right:16px;
+    width:min(360px, calc(100vw - 32px));
+    max-height:calc(100vh - 32px);
+    background:rgba(15,23,42,0.94);
+    border:1px solid rgba(148,163,184,0.35);
+    border-radius:12px;
+    box-shadow:0 16px 34px rgba(2,6,23,0.45);
+    backdrop-filter:blur(8px);
+    color:#e5e7eb;
+    z-index:1100;
+    overflow:auto;
+    display:none;
+    ">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid rgba(148,163,184,0.25);">
+        <div id="building-sidebar-title" style="font-size:14px; font-weight:700; color:#f8fafc;">Building info</div>
+        <button id="building-sidebar-close" type="button" style="
+        appearance:none;
+        border:0;
+        background:transparent;
+        color:#cbd5e1;
+        font-size:22px;
+        line-height:1;
+        cursor:pointer;
+        padding:0 2px;
+        ">×</button>
+      </div>
+      <div id="building-sidebar-body" style="padding:12px 14px; font-size:12px; color:#cbd5e1;">
+        Click a building on the map to see details.
+      </div>
     </div>
     
     <script>
 
     const energyPanel = document.getElementById("energy-panel");
+    const panelHeader = document.getElementById("panel-header");
     const panelTitle = document.getElementById("panel-title");
     const toggle = document.getElementById("panel-toggle");
     const content = document.getElementById("panel-content");
     const isEmbedded = window.self !== window.top;
     const fullPanelTitle = panelTitle.textContent;
+    const PANEL_COLLAPSED_WIDTH = "36px";
+    const PANEL_OPEN_WIDTH = "min(440px, calc(100vw - 32px))";
+    const PANEL_OPEN_WIDTH_EMBED = "min(340px, calc(100vw - 24px))";
 
     if (isEmbedded) {
       energyPanel.style.top = "12px";
       energyPanel.style.left = "12px";
-      energyPanel.style.right = "auto";
-      energyPanel.style.bottom = "auto";
-      energyPanel.style.minWidth = "auto";
-      energyPanel.style.maxWidth = "min(360px, calc(100vw - 24px))";
+      energyPanel.style.bottom = "12px";
+      energyPanel.style.width = PANEL_OPEN_WIDTH_EMBED;
       energyPanel.style.padding = "10px 12px";
       energyPanel.style.background = "rgba(255,255,255,0.95)";
       energyPanel.style.backdropFilter = "blur(2px)";
-      content.style.maxHeight = "40vh";
+      content.style.maxHeight = "calc(100% - 34px)";
       content.style.overflow = "auto";
+
+      const sidebar = document.getElementById("building-info-sidebar");
+      if (sidebar){
+        sidebar.style.top = "12px";
+        sidebar.style.right = "12px";
+        sidebar.style.width = "min(320px, calc(100vw - 24px))";
+      }
     }
 
     function setLegendCollapsed(collapsed){
       content.style.display = collapsed ? "none" : "block";
-      toggle.textContent = collapsed ? "☰" : "✕";
-      toggle.title = collapsed ? "Show legend" : "Hide legend";
+      toggle.textContent = collapsed ? "›" : "‹";
+      toggle.title = collapsed ? "Open panel" : "Close panel";
       toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-      panelTitle.textContent = collapsed ? "Legend" : fullPanelTitle;
-      panelTitle.style.fontSize = collapsed ? "14px" : "16px";
-
-      if (isEmbedded) {
-        energyPanel.style.padding = collapsed ? "8px 10px" : "10px 12px";
-      }
+      panelTitle.textContent = fullPanelTitle;
+      panelTitle.style.display = collapsed ? "none" : "block";
+      panelTitle.style.fontSize = "16px";
+      panelHeader.style.justifyContent = collapsed ? "center" : "space-between";
+      energyPanel.style.width = collapsed
+        ? PANEL_COLLAPSED_WIDTH
+        : (isEmbedded ? PANEL_OPEN_WIDTH_EMBED : PANEL_OPEN_WIDTH);
+      energyPanel.style.padding = collapsed
+        ? "8px 6px"
+        : (isEmbedded ? "10px 12px" : "14px");
+      energyPanel.style.bottom = collapsed
+        ? "auto"
+        : (isEmbedded ? "12px" : "16px");
+      energyPanel.style.borderRadius = collapsed ? "999px" : "12px";
+      energyPanel.style.overflow = collapsed ? "visible" : "hidden";
+      energyPanel.style.boxShadow = collapsed
+        ? "0 6px 16px rgba(0,0,0,0.18)"
+        : "0 12px 28px rgba(0,0,0,0.28)";
     }
 
     toggle.addEventListener("click", function(){
@@ -90024,7 +90763,7 @@
     }
   ]
 };
-    const tooltip = {'html': '\n            <div style="\n                font-family:Arial;\n                font-size:13px;\n                min-width:280px;\n                border-radius:12px;\n                overflow:hidden;\n                box-shadow:0 8px 20px rgba(0,0,0,0.25);\n            ">\n\n                <!-- HEADER -->\n                <div style="\n                    background:{color_css};\n                    color:white;\n                    padding:10px 14px;\n                    font-weight:700;\n                    font-size:14px;\n                ">\n                    Energy Class: {energy_class}\n                </div>\n\n                <!-- BODY -->\n                <div style="\n                    background:white;\n                    color:black;\n                    padding:12px 14px;\n                ">\n\n                <table style="width:100%; border-collapse:collapse;">\n\n                    <tr>\n                        <td><b>Address</b></td>\n                        <td style="text-align:right;">{address}</td>\n                    </tr>\n                    <tr>\n                        <td><b>Year</b></td>\n                        <td style="text-align:right;">{year}</td>\n                    </tr>\n                    <tr>\n                        <td><b>Floors</b></td>\n                        <td style="text-align:right;">{floors}</td>\n                    </tr>\n                    <tr>\n                        <td><b>Atemp</b></td>\n                        <td style="text-align:right;">{atemp} m²</td>\n                    </tr>\n                    <tr>\n                        <td><b>Energy intensity</b></td>\n                        <td style="text-align:right;">{energy_intensity} kWh/m²·yr</td>\n                    </tr>\n\n                </table>\n\n                </div>\n            </div>\n            ', 'style': {'backgroundColor': 'transparent', 'padding': '0px'}};
+    const tooltip = {'html': '\n            <div style="\n                font-family:Arial;\n                font-size:13px;\n                min-width:280px;\n                border-radius:12px;\n                overflow:hidden;\n                box-shadow:0 8px 20px rgba(0,0,0,0.25);\n            ">\n\n                <!-- HEADER -->\n                <div style="\n                    background:{tooltip_color_css};\n                    color:white;\n                    padding:10px 14px;\n                    font-weight:700;\n                    font-size:14px;\n                ">\n                    Energy Class: {energy_class}\n                </div>\n\n                <!-- BODY -->\n                <div style="\n                    background:white;\n                    color:black;\n                    padding:12px 14px;\n                ">\n\n                <table style="width:100%; border-collapse:collapse;">\n\n                    <tr>\n                        <td><b>Address</b></td>\n                        <td style="text-align:right;">{address}</td>\n                    </tr>\n                    <tr>\n                        <td><b>UUID</b></td>\n                        <td style="text-align:right; word-break:break-all; font-size:11px;">{uuid}</td>\n                    </tr>\n                    <tr>\n                        <td><b>Year</b></td>\n                        <td style="text-align:right;">{year}</td>\n                    </tr>\n                    <tr>\n                        <td><b>Floors</b></td>\n                        <td style="text-align:right;">{floors}</td>\n                    </tr>\n                    <tr>\n                        <td><b>Atemp</b></td>\n                        <td style="text-align:right;">{atemp} m²</td>\n                    </tr>\n                    <tr>\n                        <td><b>Energy intensity</b></td>\n                        <td style="text-align:right;">{energy_intensity} kWh/m²·yr</td>\n                    </tr>\n\n                </table>\n\n                </div>\n            </div>\n            ', 'style': {'backgroundColor': 'transparent', 'padding': '0px'}};
     const customLibraries = null;
     const configuration = null;
 
@@ -90037,29 +90776,232 @@
     });
 
     const selectedBuildingStatus = document.getElementById("selected-building-status");
+    const buildingInfoSidebar = document.getElementById("building-info-sidebar");
+    const buildingSidebarTitle = document.getElementById("building-sidebar-title");
+    const buildingSidebarBody = document.getElementById("building-sidebar-body");
+    const buildingSidebarClose = document.getElementById("building-sidebar-close");
+    const filtersToggleButton = document.getElementById("filters-toggle");
+    const filtersBody = document.getElementById("filters-body");
+    const ownerFilterSelect = document.getElementById("owner-filter-select");
+    const yearMinInput = document.getElementById("filter-year-min");
+    const yearMaxInput = document.getElementById("filter-year-max");
+    const yearMinSlider = document.getElementById("filter-year-slider-min");
+    const yearMaxSlider = document.getElementById("filter-year-slider-max");
+    const yearSliderRange = document.getElementById("year-slider-range");
+    const includeUnknownConstructionYearToggle = document.getElementById("include-unknown-construction-year");
+    const areaMinInput = document.getElementById("filter-area-min");
+    const areaMaxInput = document.getElementById("filter-area-max");
+    const areaMinSlider = document.getElementById("filter-area-slider-min");
+    const areaMaxSlider = document.getElementById("filter-area-slider-max");
+    const areaSliderRange = document.getElementById("area-slider-range");
+    const includeUnknownAreaToggle = document.getElementById("include-unknown-area");
+    const energyClassFilterCheckboxes = Array.from(document.querySelectorAll('input[name="energy-class-filter"]'));
+    const includeUnknownEnergyClassToggle = document.getElementById("include-unknown-energy-class");
+    const districtHeatingConnectedOnlyToggle = document.getElementById("filter-dh-connected-only");
+    const kulturhistoriskFilterSelect = document.getElementById("filter-kulturhistorisk");
+    const ownerFilterCount = document.getElementById("owner-filter-count");
+    const energySummaryBody = document.getElementById("energy-summary-body");
+    const energySummaryFootnote = document.getElementById("energy-summary-footnote");
+    const energySummaryLegend = document.getElementById("energy-summary-legend");
+    const uuidSearchInput = document.getElementById("uuid-search-input");
+    const uuidSearchButton = document.getElementById("uuid-search-button");
+    const uuidClearButton = document.getElementById("uuid-clear-button");
+    const uuidFilterFeedback = document.getElementById("uuid-filter-feedback");
+    const uuidFilterSelected = document.getElementById("uuid-filter-selected");
+    const showUnknownNoFormularToggle = document.getElementById("show-unknown-no-formular");
+    const applyEnergyClassColorsToggle = document.getElementById("apply-energy-class-colors");
+    const hideVentBothJaToggle = document.getElementById("hide-vent-both-ja");
+    const OWNER_FILTER_ALL = "__ALL_TARGET__";
+    const OWNER_FILTER_NONE_OF_LISTED = "__NONE_OF_LISTED_CATEGORIES__";
+    const KULTUR_FILTER_ALL = "__ALL__";
+    const KULTUR_FILTER_ANY = "__ANY_CULTURAL__";
+    const KULTUR_FILTER_NON = "__NON_CULTURAL__";
+    const DH_STATUS_CONNECTED = "connected";
+    const DH_STATUS_NOT_CONNECTED = "not_connected";
+    const DH_STATUS_UNKNOWN = "unknown";
+    const ENERGY_CLASS_TOOLTIP_COLOR = {
+      A: "rgb(0,160,0)",
+      B: "rgb(80,200,0)",
+      C: "rgb(170,220,0)",
+      D: "rgb(255,220,0)",
+      E: "rgb(255,150,0)",
+      F: "rgb(255,80,0)",
+      G: "rgb(220,0,0)",
+      UNKNOWN: "rgb(120,120,120)"
+    };
+    const WALL_NEUTRAL_FILL_COLOR = [242, 247, 252, 235];
+    const WALL_NEUTRAL_LINE_COLOR = [156, 168, 182, 220];
+    const ROOF_HIGHLIGHT_COLOR = [206, 52, 52, 230];
+    const WINDOW_BAND_COLOR = [140, 178, 224, 180];
+    const WINDOW_BAND_WIDTH_METERS = 0.28;
+    const WINDOW_BAND_MIN_HEIGHT = 2.6;
+    const ROOF_OVERLAY_THICKNESS = 0.8;
+    const ROOF_OVERLAY_LAYER_SUFFIX = "-roof-overlay";
+    const WINDOW_BAND_LAYER_ID = "buildings-window-bands";
+    const ROOF_OVERLAY_MATERIAL = {
+      ambient: 0.95,
+      diffuse: 0.2,
+      shininess: 8,
+      specularColor: [255, 220, 220]
+    };
+    const TARGET_OWNER_NAMES = ["AB SVENSKA BOSTÄDER", "AKTIEBOLAGET STADSHOLMEN"];
+    const TARGET_OWNER_SET = new Set(TARGET_OWNER_NAMES.map(name => name.toUpperCase()));
+    const AB_OWNER_NAME = "AB SVENSKA BOSTÄDER";
+    const AB_DESO_GROUPS = [
+      { key: "__AB_SODERORT__", label: "Söderort", prefixes: ["0180C1", "0180C2"] },
+      { key: "__AB_INNERSTADEN__", label: "Innerstaden", prefixes: ["0180C3", "0180C4"] },
+      { key: "__AB_JARVA__", label: "Järva", prefixes: ["0180C6"] },
+      { key: "__AB_VASTERORT__", label: "Västerort", prefixes: ["0180C5"] }
+    ];
+    const AB_DESO_GROUP_KEY_SET = new Set(AB_DESO_GROUPS.map(group => group.key));
+    const OWNER_LABEL_MAP = {
+      "AB SVENSKA BOSTÄDER": "AB Svenska Bostäder",
+      "AKTIEBOLAGET STADSHOLMEN": "Aktiebolaget Stadsholmen"
+    };
+    const ENERGY_CLASS_ROW_ORDER = ["A", "B", "C", "D", "E", "F", "G", "UNKNOWN"];
     const buildingRecords = (jsonInput.layers && jsonInput.layers[0] && Array.isArray(jsonInput.layers[0].data))
       ? jsonInput.layers[0].data
       : [];
-    const buildingLookup = new Map(
+    for (const record of buildingRecords){
+      if (!record) continue;
+      if (!record.tooltip_color_css){
+        record.tooltip_color_css = resolveTooltipEnergyColorCss(record);
+      }
+    }
+    const buildingRecordByUuid = new Map(
       buildingRecords
+        .filter(item => item && item.uuid)
+        .map(item => [normalizeUuid(item.uuid), item])
+    );
+    const knownUuidKeys = Array.from(buildingRecordByUuid.keys());
+    let buildingMetaByUuid = new Map();
+    let noFormularUuidSet = new Set();
+    let hasDesoForAB = false;
+    let activeOwnerFilter = null;
+    let showUnknownNoFormular = false;
+    let applyEnergyClassColors = true;
+    let hideVentBothJa = false;
+    let includeUnknownConstructionYear = true;
+    let includeUnknownArea = true;
+    let yearFilterBoundsMin = 1900;
+    let yearFilterBoundsMax = 2026;
+    let areaFilterBoundsMin = 1;
+    let areaFilterBoundsMax = 10000;
+    let districtHeatingByFormularId = new Map();
+    let ventBothJaByFormularId = new Map();
+    let kulturhistoriskByUuid = new Map();
+    let uuidFilterSelectionMap = new Map();
+    let visibleBuildingRecords = buildingRecords.slice();
+    let visibleBuildingLookup = new Map(
+      visibleBuildingRecords
         .filter(item => item && item.uuid)
         .map(item => [String(item.uuid).toLowerCase(), item])
     );
 
+    function setFiltersExpanded(expanded){
+      if (!filtersToggleButton || !filtersBody) return;
+      filtersBody.style.display = expanded ? "block" : "none";
+      filtersToggleButton.setAttribute("aria-expanded", expanded ? "true" : "false");
+    }
+
     function updateSelectedBuildingStatus(building){
       if (!selectedBuildingStatus) return;
       if (!building){
-        selectedBuildingStatus.innerHTML = "Selected building from dashboard: <b>None</b>";
+        selectedBuildingStatus.innerHTML = "Selected building: <b>None</b>";
         return;
       }
       const label = building.address || building.uuid || "Unknown";
-      selectedBuildingStatus.innerHTML = `Selected building from dashboard: <b>${label}</b>`;
+      selectedBuildingStatus.innerHTML = `Selected building: <b>${label}</b>`;
+    }
+
+    function escHtml(value){
+      return String(value ?? "—")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escAttr(value){
+      return escHtml(value).replace(/`/g, "&#96;");
+    }
+
+    function formatMaybeNumber(value, digits = 0){
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "—";
+      return new Intl.NumberFormat(undefined, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: digits
+      }).format(n);
+    }
+
+    function hideBuildingSidebar(){
+      if (!buildingInfoSidebar) return;
+      buildingInfoSidebar.style.display = "none";
+    }
+
+    function showBuildingSidebar(building){
+      if (!buildingInfoSidebar || !buildingSidebarBody || !buildingSidebarTitle || !building) return;
+      const meta = getBuildingMeta(building.uuid);
+      const owner = meta?.ownerName || "Unknown";
+      const deso = meta?.desoCode || "—";
+      const dhStatus = getRecordDistrictHeatingStatus(building);
+      const dhLabel = dhStatus === DH_STATUS_CONNECTED
+        ? "Connected"
+        : (dhStatus === DH_STATUS_NOT_CONNECTED ? "Not connected" : "Unknown");
+      const hasFormular = isNoFormularRecord(building) ? "No" : "Yes";
+      const kulturhistoriskClass = kulturhistoriskByUuid.get(normalizeUuid(building.uuid)) || "—";
+      const isCulturalBuilding = isKulturhistoriskClassifiedValue(kulturhistoriskClass) ? "Yes" : "No";
+
+      buildingSidebarTitle.textContent = building.address || "Building info";
+      const infoRows = [
+        ["Address", building.address || "—"],
+        ["UUID", building.uuid || "—"],
+        ["Owner", owner],
+        ["DeSO", deso],
+        ["Cultural building", isCulturalBuilding],
+        ["STO_KulturhistoriskKlassificering", kulturhistoriskClass],
+        ["Has FormularId", hasFormular],
+        ["District heating", dhLabel],
+        ["Energy class", building.energy_class || "Unknown"],
+        ["Energy intensity", `${formatMaybeNumber(building.energy_intensity, 1)} kWh/m2.y`],
+        ["Primary energy", `${formatMaybeNumber(building.PrimaryEnergy, 1)} kWh/m2.y`],
+        ["Atemp", `${formatMaybeNumber(building.atemp, 0)} m2`],
+        ["Floors", formatMaybeNumber(building.floors, 0)],
+        ["Year", formatMaybeNumber(building.year, 0)]
+      ];
+      buildingSidebarBody.innerHTML = infoRows.map(([label, value]) => `
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid rgba(148,163,184,0.16);">
+          <div style="color:#1d4ed8; font-weight:600;">${escHtml(label)}</div>
+          <div style="color:#0f172a; text-align:right; word-break:break-word;">${escHtml(value)}</div>
+        </div>
+      `).join("");
+      buildingInfoSidebar.style.display = "block";
     }
 
     function getDeckTarget(){
       if (deckInstance && typeof deckInstance.setProps === "function") return deckInstance;
       if (deckInstance && deckInstance.deck && typeof deckInstance.deck.setProps === "function") return deckInstance.deck;
       return null;
+    }
+
+    function resolveTooltipEnergyColorCss(record){
+      const energyClass = normalizeEnergyClass(record && record.energy_class);
+      return ENERGY_CLASS_TOOLTIP_COLOR[energyClass] || ENERGY_CLASS_TOOLTIP_COLOR.UNKNOWN;
+    }
+
+    function buildRenderedRecords(records){
+      return records.map(record => ({
+        ...(applyEnergyClassColors
+          ? record
+          : {
+              ...record,
+              color: WALL_NEUTRAL_FILL_COLOR,
+              color_css: "rgb(242,247,252)"
+            }),
+        tooltip_color_css: resolveTooltipEnergyColorCss(record)
+      }));
     }
 
     function getPolygonCenter(polygon){
@@ -90077,20 +91019,1429 @@
       return [sumLon / count, sumLat / count];
     }
 
-    function focusBuildingById(buildingId){
-      const normalized = String(buildingId || "").trim().toLowerCase();
-      if (!normalized){
+    function buildRoofOverlayPolygon(record){
+      if (!record || !Array.isArray(record.polygon) || !record.polygon.length){
+        return null;
+      }
+      const roofBaseHeight = Number(record.height);
+      const roofZ = Number.isFinite(roofBaseHeight) && roofBaseHeight > 0 ? roofBaseHeight : 0;
+      const liftedPolygon = [];
+      for (const point of record.polygon){
+        if (!Array.isArray(point) || point.length < 2) continue;
+        const lon = Number(point[0]);
+        const lat = Number(point[1]);
+        if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+        liftedPolygon.push([lon, lat, roofZ]);
+      }
+      if (liftedPolygon.length < 3){
+        return null;
+      }
+      return liftedPolygon;
+    }
+
+    function buildRoofOverlayRecords(records){
+      const roofRecords = [];
+      for (const record of records){
+        const roofPolygon = buildRoofOverlayPolygon(record);
+        if (!roofPolygon) continue;
+        roofRecords.push({
+          ...record,
+          __roofPolygon: roofPolygon
+        });
+      }
+      return roofRecords;
+    }
+
+    function buildWindowBandPaths(records){
+      const bandPaths = [];
+      for (const record of records){
+        if (!record || !Array.isArray(record.polygon) || record.polygon.length < 3) continue;
+        const heightValue = Number(record.height);
+        if (!Number.isFinite(heightValue) || heightValue < WINDOW_BAND_MIN_HEIGHT) continue;
+
+        const baseLoopRaw = [];
+        for (const point of record.polygon){
+          if (!Array.isArray(point) || point.length < 2) continue;
+          const lon = Number(point[0]);
+          const lat = Number(point[1]);
+          if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+          baseLoopRaw.push([lon, lat]);
+        }
+        if (baseLoopRaw.length < 3) continue;
+
+        const baseLoop = baseLoopRaw.slice();
+        const first = baseLoop[0];
+        const last = baseLoop[baseLoop.length - 1];
+        if (first[0] === last[0] && first[1] === last[1]){
+          baseLoop.pop();
+        }
+        if (baseLoop.length < 3) continue;
+
+        const floorsValue = Number(record.floors);
+        const floorCount = Number.isFinite(floorsValue) && floorsValue > 1
+          ? Math.max(2, Math.round(floorsValue))
+          : Math.max(2, Math.round(heightValue / 3));
+        const step = heightValue / floorCount;
+
+        for (let i = 1; i < floorCount; i += 1){
+          const z = Math.min(heightValue - 0.35, Math.max(1.4, i * step));
+
+          for (let edgeIndex = 0; edgeIndex < baseLoop.length; edgeIndex += 1){
+            const current = baseLoop[edgeIndex];
+            const next = baseLoop[(edgeIndex + 1) % baseLoop.length];
+            if (!current || !next) continue;
+            const dx = next[0] - current[0];
+            const dy = next[1] - current[1];
+            if (Math.hypot(dx, dy) < 1e-10) continue;
+
+            bandPaths.push({
+              id: `${normalizeUuid(record.uuid) || "b"}-win-${i}-${edgeIndex}`,
+              path: [
+                [current[0], current[1], z],
+                [next[0], next[1], z]
+              ]
+            });
+          }
+        }
+      }
+      return bandPaths;
+    }
+
+    function handleMapBuildingClick(info){
+      const raw = info && info.object && info.object.uuid ? info.object : null;
+      if (!raw){
         updateSelectedBuildingStatus(null);
+        hideBuildingSidebar();
+        return;
+      }
+      const selected = visibleBuildingLookup.get(normalizeUuid(raw.uuid)) || raw;
+      updateSelectedBuildingStatus(selected);
+      showBuildingSidebar(selected);
+    }
+
+    function bindDeckClickHandler(){
+      const targetDeck = getDeckTarget();
+      if (!targetDeck || typeof targetDeck.setProps !== "function") return;
+      targetDeck.setProps({
+        onClick: handleMapBuildingClick
+      });
+    }
+
+    function normalizeOwnerName(value){
+      return String(value || "").trim().toUpperCase();
+    }
+
+    function getOwnerLabel(ownerName){
+      const groupMatch = AB_DESO_GROUPS.find(group => group.key === ownerName);
+      if (groupMatch) return groupMatch.label;
+      if (ownerName === OWNER_FILTER_NONE_OF_LISTED){
+        return "None of listed categories";
+      }
+      return OWNER_LABEL_MAP[ownerName] || ownerName || "Selected owners";
+    }
+
+    function getOwnerFilterFromSelect(){
+      const normalized = normalizeOwnerName(ownerFilterSelect && ownerFilterSelect.value);
+      if (!normalized || normalized === OWNER_FILTER_ALL) return null;
+      return normalized;
+    }
+
+    function normalizeFormularId(value){
+      const normalized = String(value ?? "").trim();
+      if (!normalized || normalized.toLowerCase() === "null" || normalized.toLowerCase() === "nan"){
+        return "";
+      }
+      return normalized.replace(/\.0+$/, "");
+    }
+
+    function parseOptionalNumberFromInput(inputEl){
+      const raw = String(inputEl && inputEl.value || "").trim();
+      if (raw === "") return null;
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function parseMaybeNumber(value){
+      const normalized = String(value ?? "").replace(",", ".").trim();
+      if (normalized === "") return null;
+      const parsed = Number(normalized);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function getActiveUuidFilterSet(){
+      const nextSet = new Set();
+      for (const [uuidKey, info] of uuidFilterSelectionMap.entries()){
+        if (info && info.checked){
+          nextSet.add(uuidKey);
+        }
+      }
+      return nextSet;
+    }
+
+    function parseUuidSearchTerms(rawText){
+      return Array.from(new Set(
+        String(rawText || "")
+          .split(/[\s,;|]+/)
+          .map(value => normalizeUuid(value))
+          .filter(Boolean)
+      ));
+    }
+
+    function getUuidMatchesForTerm(term){
+      if (!term) return [];
+      const exact = buildingRecordByUuid.get(term);
+      if (exact && exact.uuid){
+        return [exact];
+      }
+      const matches = [];
+      for (const uuidKey of knownUuidKeys){
+        if (!uuidKey.includes(term)) continue;
+        const record = buildingRecordByUuid.get(uuidKey);
+        if (record && record.uuid){
+          matches.push(record);
+        }
+      }
+      return matches;
+    }
+
+    function renderUuidFilterSelectionList(){
+      if (!uuidFilterSelected) return;
+      const rows = Array.from(uuidFilterSelectionMap.entries())
+        .sort((a, b) => String(a[1] && a[1].uuid || "").localeCompare(String(b[1] && b[1].uuid || "")));
+      if (!rows.length){
+        uuidFilterSelected.innerHTML = '<div class="uuid-filter-empty">Search a UUID and check the IDs to show only those buildings.</div>';
+        return;
+      }
+      uuidFilterSelected.innerHTML = rows.map(([uuidKey, info]) => `
+        <label class="uuid-filter-item">
+          <input type="checkbox" data-uuid="${escAttr(uuidKey)}" ${info && info.checked ? "checked" : ""} />
+          <span>${escHtml((info && info.uuid) || uuidKey)}</span>
+        </label>
+      `).join("");
+    }
+
+    function setUuidFilterFeedback(message, isError = false){
+      if (!uuidFilterFeedback) return;
+      uuidFilterFeedback.textContent = message;
+      uuidFilterFeedback.classList.toggle("error", Boolean(isError));
+    }
+
+    function addRecordToUuidFilterSelection(record){
+      const uuidKey = normalizeUuid(record && record.uuid);
+      if (!uuidKey) return false;
+      const existing = uuidFilterSelectionMap.get(uuidKey);
+      if (existing){
+        existing.checked = true;
+        uuidFilterSelectionMap.set(uuidKey, existing);
+        return false;
+      }
+      uuidFilterSelectionMap.set(uuidKey, {
+        uuid: String(record.uuid),
+        checked: true
+      });
+      return true;
+    }
+
+    function applyUuidFilterFromSelection(options = {}){
+      const shouldFocusSelection = Boolean(options && options.focusSelection);
+      applyOwnerFilter(getOwnerFilterFromSelect());
+      if (shouldFocusSelection){
+        const firstCheckedUuid = getActiveUuidFilterSet().values().next().value;
+        if (firstCheckedUuid){
+          focusBuildingById(firstCheckedUuid);
+          return;
+        }
+      }
+      updateSelectedBuildingStatus(null);
+      hideBuildingSidebar();
+    }
+
+    function handleUuidSearch(){
+      const terms = parseUuidSearchTerms(uuidSearchInput && uuidSearchInput.value);
+      if (!terms.length){
+        setUuidFilterFeedback("Enter one or more UUIDs to search.", true);
         return;
       }
 
-      const building = buildingLookup.get(normalized);
+      let addedCount = 0;
+      let matchedCount = 0;
+      const notFoundTerms = [];
+
+      for (const term of terms){
+        const matches = getUuidMatchesForTerm(term);
+        if (!matches.length){
+          notFoundTerms.push(term);
+          continue;
+        }
+        matchedCount += matches.length;
+        for (const match of matches){
+          if (addRecordToUuidFilterSelection(match)){
+            addedCount += 1;
+          }
+        }
+      }
+
+      renderUuidFilterSelectionList();
+      const activeCount = getActiveUuidFilterSet().size;
+      if (!activeCount){
+        setUuidFilterFeedback("No UUID checked. Check at least one UUID to show buildings.", true);
+        applyUuidFilterFromSelection();
+        return;
+      }
+
+      if (!matchedCount){
+        setUuidFilterFeedback("No matching UUIDs found.", true);
+      } else if (notFoundTerms.length){
+        setUuidFilterFeedback(`Added ${addedCount} UUIDs. ${activeCount} checked. ${notFoundTerms.length} search term(s) had no match.`);
+      } else {
+        setUuidFilterFeedback(`Added ${addedCount} UUIDs. ${activeCount} checked.`);
+      }
+
+      applyUuidFilterFromSelection({ focusSelection: true });
+    }
+
+    function clearUuidFilterSelection(){
+      uuidFilterSelectionMap = new Map();
+      renderUuidFilterSelectionList();
+      setUuidFilterFeedback("No UUID filter active");
+      applyUuidFilterFromSelection();
+    }
+
+    function splitSemicolonCsvLine(line){
+      const out = [];
+      let current = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i += 1){
+        const ch = line[i];
+        if (ch === '"'){
+          if (inQuotes && line[i + 1] === '"'){
+            current += '"';
+            i += 1;
+          } else {
+            inQuotes = !inQuotes;
+          }
+          continue;
+        }
+        if (ch === ";" && !inQuotes){
+          out.push(current);
+          current = "";
+          continue;
+        }
+        current += ch;
+      }
+      out.push(current);
+      return out;
+    }
+
+    function inferDistrictHeatingStatusFromCsvRow(row, indexMap){
+      const huvudsaklig = String(row[indexMap.huvudsaklig] || "").trim().toUpperCase();
+      const natnamn = String(row[indexMap.natnamn] || "").trim();
+      const fjarr = parseMaybeNumber(row[indexMap.fjarr]) || 0;
+      const fjarrUppv = parseMaybeNumber(row[indexMap.fjarrUppv]) || 0;
+      const fjarrVv = parseMaybeNumber(row[indexMap.fjarrVv]) || 0;
+      const gruppFjarr = String(row[indexMap.gruppFjarr] || "").trim();
+
+      if (
+        huvudsaklig.includes("FJARRVARME")
+        || fjarr > 0
+        || fjarrUppv > 0
+        || fjarrVv > 0
+        || gruppFjarr !== ""
+        || natnamn !== ""
+      ){
+        return DH_STATUS_CONNECTED;
+      }
+      return DH_STATUS_NOT_CONNECTED;
+    }
+
+    function parseDistrictHeatingStatusCsv(text, targetMap, overwrite = false){
+      const lines = String(text || "").split(/\r?\n/).filter(line => line.trim() !== "");
+      if (!lines.length) return;
+      const header = splitSemicolonCsvLine(lines[0]);
+      const indexMap = {
+        formularId: header.indexOf("FormularId"),
+        huvudsaklig: header.indexOf("HuvudsakligUppvarmning_calc"),
+        natnamn: header.indexOf("FjarrvarmeNatNamn_calc"),
+        fjarr: header.indexOf("EgiFjarrvarme"),
+        fjarrUppv: header.indexOf("EgiFjarrvarmeUPPV"),
+        fjarrVv: header.indexOf("EgiFjarrvarmeVV"),
+        gruppFjarr: header.indexOf("EgiGruppFjarrvarme")
+      };
+      if (indexMap.formularId < 0) return;
+
+      for (let i = 1; i < lines.length; i += 1){
+        const row = splitSemicolonCsvLine(lines[i]);
+        if (!row.length) continue;
+        const formularId = normalizeFormularId(row[indexMap.formularId]);
+        if (!formularId) continue;
+        if (!overwrite && targetMap.has(formularId)) continue;
+        const status = inferDistrictHeatingStatusFromCsvRow(row, indexMap);
+        targetMap.set(formularId, status);
+      }
+    }
+
+    function isJaLikeValue(value){
+      const normalized = String(value || "").trim().toLowerCase();
+      return normalized.startsWith("ja") || normalized === "jag";
+    }
+
+    function parseVentBothJaCsv(text, targetMap, overwrite = false){
+      const lines = String(text || "").split(/\r?\n/).filter(line => line.trim() !== "");
+      if (!lines.length) return;
+      const header = splitSemicolonCsvLine(lines[0]);
+      const indexMap = {
+        formularId: header.indexOf("FormularId"),
+        ventTypFtx: header.indexOf("VentTypFTX"),
+        ventTypFmed: header.indexOf("VentTypFmed")
+      };
+      if (indexMap.formularId < 0 || indexMap.ventTypFtx < 0 || indexMap.ventTypFmed < 0){
+        return;
+      }
+
+      for (let i = 1; i < lines.length; i += 1){
+        const row = splitSemicolonCsvLine(lines[i]);
+        if (!row.length) continue;
+        const formularId = normalizeFormularId(row[indexMap.formularId]);
+        if (!formularId) continue;
+        if (!overwrite && targetMap.has(formularId)) continue;
+        const hasBothJa = isJaLikeValue(row[indexMap.ventTypFtx]) && isJaLikeValue(row[indexMap.ventTypFmed]);
+        targetMap.set(formularId, hasBothJa);
+      }
+    }
+
+    async function loadDistrictHeatingStatusIndex(){
+      try{
+        const [nowRes, prevRes] = await Promise.all([
+          fetch("CityPlanner_sampled/cpNow.csv", { cache: "no-store" }),
+          fetch("CityPlanner_sampled/cpPrev.csv", { cache: "no-store" })
+        ]);
+        const nextMap = new Map();
+        if (nowRes.ok){
+          parseDistrictHeatingStatusCsv(await nowRes.text(), nextMap, true);
+        }
+        if (prevRes.ok){
+          parseDistrictHeatingStatusCsv(await prevRes.text(), nextMap, false);
+        }
+        districtHeatingByFormularId = nextMap;
+      } catch (error){
+        console.warn("District-heating index could not be loaded from CityPlanner_sampled:", error);
+        districtHeatingByFormularId = new Map();
+      }
+    }
+
+    async function loadVentBothJaIndex(){
+      try{
+        const [nowRes, prevRes] = await Promise.all([
+          fetch("CityPlanner_sampled/cpNow.csv", { cache: "no-store" }),
+          fetch("CityPlanner_sampled/cpPrev.csv", { cache: "no-store" })
+        ]);
+        const nextMap = new Map();
+        if (nowRes.ok){
+          parseVentBothJaCsv(await nowRes.text(), nextMap, true);
+        }
+        if (prevRes.ok){
+          parseVentBothJaCsv(await prevRes.text(), nextMap, false);
+        }
+        ventBothJaByFormularId = nextMap;
+      } catch (error){
+        console.warn("Ventilation index could not be loaded from CityPlanner_sampled:", error);
+        ventBothJaByFormularId = new Map();
+      }
+    }
+
+    function clampNumber(value, minValue, maxValue){
+      return Math.min(Math.max(value, minValue), maxValue);
+    }
+
+    function getCurrentYearFilterValues(){
+      let minYear = parseOptionalNumberFromInput(yearMinInput);
+      let maxYear = parseOptionalNumberFromInput(yearMaxInput);
+      if (!Number.isFinite(minYear)){
+        minYear = Number(yearMinSlider && yearMinSlider.value);
+      }
+      if (!Number.isFinite(maxYear)){
+        maxYear = Number(yearMaxSlider && yearMaxSlider.value);
+      }
+      if (!Number.isFinite(minYear)){
+        minYear = yearFilterBoundsMin;
+      }
+      if (!Number.isFinite(maxYear)){
+        maxYear = yearFilterBoundsMax;
+      }
+      minYear = Math.round(clampNumber(minYear, yearFilterBoundsMin, yearFilterBoundsMax));
+      maxYear = Math.round(clampNumber(maxYear, yearFilterBoundsMin, yearFilterBoundsMax));
+      if (minYear > maxYear){
+        const temp = minYear;
+        minYear = maxYear;
+        maxYear = temp;
+      }
+      return { minYear, maxYear };
+    }
+
+    function updateYearSliderRangeFill(){
+      if (!yearSliderRange || !yearMinSlider || !yearMaxSlider) return;
+      const sliderMin = Number(yearMinSlider.min);
+      const sliderMax = Number(yearMinSlider.max);
+      const range = sliderMax - sliderMin;
+      if (!Number.isFinite(range) || range <= 0){
+        yearSliderRange.style.left = "0%";
+        yearSliderRange.style.width = "100%";
+        return;
+      }
+      const minValue = Number(yearMinSlider.value);
+      const maxValue = Number(yearMaxSlider.value);
+      const left = ((minValue - sliderMin) / range) * 100;
+      const right = ((maxValue - sliderMin) / range) * 100;
+      yearSliderRange.style.left = `${left}%`;
+      yearSliderRange.style.width = `${Math.max(0, right - left)}%`;
+    }
+
+    function syncYearFilterControls(source){
+      if (!yearMinInput || !yearMaxInput || !yearMinSlider || !yearMaxSlider) return;
+
+      const fromSlider = source === "slider-min" || source === "slider-max";
+      let minYear = fromSlider ? Number(yearMinSlider.value) : parseOptionalNumberFromInput(yearMinInput);
+      let maxYear = fromSlider ? Number(yearMaxSlider.value) : parseOptionalNumberFromInput(yearMaxInput);
+
+      if (!Number.isFinite(minYear)) minYear = yearFilterBoundsMin;
+      if (!Number.isFinite(maxYear)) maxYear = yearFilterBoundsMax;
+
+      minYear = Math.round(clampNumber(minYear, yearFilterBoundsMin, yearFilterBoundsMax));
+      maxYear = Math.round(clampNumber(maxYear, yearFilterBoundsMin, yearFilterBoundsMax));
+
+      if (source === "input-min" || source === "slider-min"){
+        maxYear = Math.max(maxYear, minYear);
+      } else if (source === "input-max" || source === "slider-max"){
+        minYear = Math.min(minYear, maxYear);
+      } else if (minYear > maxYear){
+        const temp = minYear;
+        minYear = maxYear;
+        maxYear = temp;
+      }
+
+      yearMinInput.value = String(minYear);
+      yearMaxInput.value = String(maxYear);
+      yearMinSlider.value = String(minYear);
+      yearMaxSlider.value = String(maxYear);
+      updateYearSliderRangeFill();
+    }
+
+    function getCurrentAreaFilterValues(){
+      let minArea = parseOptionalNumberFromInput(areaMinInput);
+      let maxArea = parseOptionalNumberFromInput(areaMaxInput);
+      if (!Number.isFinite(minArea)){
+        minArea = Number(areaMinSlider && areaMinSlider.value);
+      }
+      if (!Number.isFinite(maxArea)){
+        maxArea = Number(areaMaxSlider && areaMaxSlider.value);
+      }
+      if (!Number.isFinite(minArea)){
+        minArea = areaFilterBoundsMin;
+      }
+      if (!Number.isFinite(maxArea)){
+        maxArea = areaFilterBoundsMax;
+      }
+      minArea = Math.round(clampNumber(minArea, areaFilterBoundsMin, areaFilterBoundsMax));
+      maxArea = Math.round(clampNumber(maxArea, areaFilterBoundsMin, areaFilterBoundsMax));
+      if (minArea > maxArea){
+        const temp = minArea;
+        minArea = maxArea;
+        maxArea = temp;
+      }
+      return { minArea, maxArea };
+    }
+
+    function updateAreaSliderRangeFill(){
+      if (!areaSliderRange || !areaMinSlider || !areaMaxSlider) return;
+      const sliderMin = Number(areaMinSlider.min);
+      const sliderMax = Number(areaMinSlider.max);
+      const range = sliderMax - sliderMin;
+      if (!Number.isFinite(range) || range <= 0){
+        areaSliderRange.style.left = "0%";
+        areaSliderRange.style.width = "100%";
+        return;
+      }
+      const minValue = Number(areaMinSlider.value);
+      const maxValue = Number(areaMaxSlider.value);
+      const left = ((minValue - sliderMin) / range) * 100;
+      const right = ((maxValue - sliderMin) / range) * 100;
+      areaSliderRange.style.left = `${left}%`;
+      areaSliderRange.style.width = `${Math.max(0, right - left)}%`;
+    }
+
+    function syncAreaFilterControls(source){
+      if (!areaMinInput || !areaMaxInput || !areaMinSlider || !areaMaxSlider) return;
+
+      const fromSlider = source === "slider-min" || source === "slider-max";
+      let minArea = fromSlider ? Number(areaMinSlider.value) : parseOptionalNumberFromInput(areaMinInput);
+      let maxArea = fromSlider ? Number(areaMaxSlider.value) : parseOptionalNumberFromInput(areaMaxInput);
+
+      if (!Number.isFinite(minArea)) minArea = areaFilterBoundsMin;
+      if (!Number.isFinite(maxArea)) maxArea = areaFilterBoundsMax;
+
+      minArea = Math.round(clampNumber(minArea, areaFilterBoundsMin, areaFilterBoundsMax));
+      maxArea = Math.round(clampNumber(maxArea, areaFilterBoundsMin, areaFilterBoundsMax));
+
+      if (source === "input-min" || source === "slider-min"){
+        maxArea = Math.max(maxArea, minArea);
+      } else if (source === "input-max" || source === "slider-max"){
+        minArea = Math.min(minArea, maxArea);
+      } else if (minArea > maxArea){
+        const temp = minArea;
+        minArea = maxArea;
+        maxArea = temp;
+      }
+
+      areaMinInput.value = String(minArea);
+      areaMaxInput.value = String(maxArea);
+      areaMinSlider.value = String(minArea);
+      areaMaxSlider.value = String(maxArea);
+      updateAreaSliderRangeFill();
+    }
+
+    function normalizeEnergyClass(value){
+      const normalized = String(value ?? "").trim().toUpperCase();
+      return normalized === "" ? "UNKNOWN" : normalized;
+    }
+
+    function getSelectedEnergyClassFilterSet(){
+      const selected = new Set();
+      for (const checkbox of energyClassFilterCheckboxes){
+        if (checkbox && checkbox.checked){
+          selected.add(normalizeEnergyClass(checkbox.value));
+        }
+      }
+      if (includeUnknownEnergyClassToggle && includeUnknownEnergyClassToggle.checked){
+        selected.add("UNKNOWN");
+      }
+      return selected;
+    }
+
+    function isDistrictHeatingConnectedOnly(){
+      return Boolean(districtHeatingConnectedOnlyToggle && districtHeatingConnectedOnlyToggle.checked);
+    }
+
+    function normalizeKulturhistoriskClassKey(value){
+      return String(value || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toUpperCase();
+    }
+
+    function getKulturhistoriskFilterValue(){
+      const value = String(kulturhistoriskFilterSelect && kulturhistoriskFilterSelect.value || KULTUR_FILTER_ALL).trim();
+      if (!value || value === KULTUR_FILTER_ALL) return null;
+      return value;
+    }
+
+    function populateKulturhistoriskFilterOptions(){
+      if (!kulturhistoriskFilterSelect) return;
+      const previousValue = String(kulturhistoriskFilterSelect.value || KULTUR_FILTER_ALL).trim();
+      const categoryMap = new Map();
+      for (const rawValue of kulturhistoriskByUuid.values()){
+        const label = String(rawValue || "").trim();
+        if (!label) continue;
+        if (!isKulturhistoriskClassifiedValue(label)) continue;
+        const key = normalizeKulturhistoriskClassKey(label);
+        if (!key) continue;
+        if (!categoryMap.has(key)){
+          categoryMap.set(key, label);
+        }
+      }
+      const categories = Array.from(categoryMap.values())
+        .sort((a, b) => a.localeCompare(b, "sv", { sensitivity: "base" }));
+
+      const options = [
+        { value: KULTUR_FILTER_ALL, label: "All categories" },
+        { value: KULTUR_FILTER_ANY, label: "Any cultural category" },
+        { value: KULTUR_FILTER_NON, label: "Non-cultural buildings" },
+        ...categories.map(category => ({ value: category, label: category }))
+      ];
+
+      kulturhistoriskFilterSelect.innerHTML = "";
+      for (const optionData of options){
+        const optionEl = document.createElement("option");
+        optionEl.value = optionData.value;
+        optionEl.textContent = optionData.label;
+        kulturhistoriskFilterSelect.appendChild(optionEl);
+      }
+
+      const hasPrevious = options.some(option => option.value === previousValue);
+      kulturhistoriskFilterSelect.value = hasPrevious ? previousValue : KULTUR_FILTER_ALL;
+    }
+
+    function getRecordDistrictHeatingStatus(record){
+      if (!record || !record.uuid) return DH_STATUS_UNKNOWN;
+      const meta = getBuildingMeta(record.uuid);
+      const formularId = normalizeFormularId(meta && meta.formularId);
+      if (!formularId) return DH_STATUS_UNKNOWN;
+      return districtHeatingByFormularId.get(formularId) || DH_STATUS_UNKNOWN;
+    }
+
+    function recordHasVentBothJa(record){
+      if (!record || !record.uuid) return false;
+      const meta = getBuildingMeta(record.uuid);
+      const formularId = normalizeFormularId(meta && meta.formularId);
+      if (!formularId) return false;
+      return ventBothJaByFormularId.get(formularId) === true;
+    }
+
+    function extractKulturhistoriskClass(properties){
+      const cpFootprintKey = properties
+        ? Object.keys(properties).find(key => String(key).toLowerCase() === "cpfootprint")
+        : null;
+      const cpFootprintRaw = cpFootprintKey ? properties[cpFootprintKey] : null;
+      let cpFootprint = null;
+      if (cpFootprintRaw && typeof cpFootprintRaw === "object"){
+        cpFootprint = cpFootprintRaw;
+      } else if (typeof cpFootprintRaw === "string"){
+        try {
+          cpFootprint = JSON.parse(cpFootprintRaw);
+        } catch {
+          cpFootprint = null;
+        }
+      }
+      const value = (properties && (properties.STO_KulturhistoriskKlassificering || properties.sto_kulturhistoriskklassificering))
+        || (cpFootprint && (cpFootprint.STO_KulturhistoriskKlassificering || cpFootprint.sto_kulturhistoriskklassificering))
+        || "";
+      return String(value || "").trim();
+    }
+
+    function isKulturhistoriskClassifiedValue(value){
+      const normalized = String(value || "").trim().toUpperCase();
+      if (!normalized) return false;
+      return normalized.includes("KULTURHISTORISK");
+    }
+
+    async function loadKulturhistoriskIndex(){
+      try{
+        const nextMap = new Map();
+        const footprintRes = await fetch("CityPlanner_sampled/cpFootprints.geojson", { cache: "no-store" });
+        if (!footprintRes.ok) throw new Error("Failed to fetch CityPlanner_sampled/cpFootprints.geojson");
+        const geojson = await footprintRes.json();
+        const features = Array.isArray(geojson && geojson.features) ? geojson.features : [];
+        for (const feature of features){
+          const props = (feature && feature.properties) || {};
+          const uuid = normalizeUuid(extractBuildingUUID(props));
+          if (!uuid) continue;
+          nextMap.set(uuid, extractKulturhistoriskClass(props));
+        }
+        kulturhistoriskByUuid = nextMap;
+      } catch (error){
+        console.warn("Kulturhistorisk index could not be loaded from CityPlanner_sampled:", error);
+        kulturhistoriskByUuid = new Map();
+      }
+    }
+
+    function recordPassesAttributeFilters(record){
+      if (!record) return false;
+      const years = getCurrentYearFilterValues();
+      const yearMin = years.minYear;
+      const yearMax = years.maxYear;
+      const areas = getCurrentAreaFilterValues();
+      const areaMin = areas.minArea;
+      const areaMax = areas.maxArea;
+      const energyClassFilterSet = getSelectedEnergyClassFilterSet();
+      const districtHeatingConnectedOnly = isDistrictHeatingConnectedOnly();
+
+      if (yearMin !== null || yearMax !== null){
+        const yearValue = Number(record.year);
+        const yearIsUnknown = !Number.isFinite(yearValue) || yearValue <= 0;
+        if (yearIsUnknown){
+          if (!includeUnknownConstructionYear) return false;
+        } else {
+          if (yearMin !== null && yearValue < yearMin) return false;
+          if (yearMax !== null && yearValue > yearMax) return false;
+        }
+      }
+
+      if (areaMin !== null || areaMax !== null){
+        const areaValue = Number(record.atemp);
+        const areaIsUnknown = !Number.isFinite(areaValue) || areaValue <= 0;
+        if (areaIsUnknown){
+          if (!includeUnknownArea) return false;
+        } else {
+          if (areaMin !== null && areaValue < areaMin) return false;
+          if (areaMax !== null && areaValue > areaMax) return false;
+        }
+      }
+
+      if (!energyClassFilterSet.size){
+        return false;
+      }
+      const recordClass = normalizeEnergyClass(record.energy_class);
+      if (!energyClassFilterSet.has(recordClass)){
+        return false;
+      }
+
+      if (districtHeatingConnectedOnly){
+        const dhStatus = getRecordDistrictHeatingStatus(record);
+        if (dhStatus !== DH_STATUS_CONNECTED) return false;
+      }
+
+      const kulturhistoriskFilter = getKulturhistoriskFilterValue();
+      if (kulturhistoriskFilter && kulturhistoriskByUuid.size){
+        const klass = String(kulturhistoriskByUuid.get(normalizeUuid(record.uuid)) || "").trim();
+        if (kulturhistoriskFilter === KULTUR_FILTER_ANY){
+          if (!isKulturhistoriskClassifiedValue(klass)) return false;
+        } else if (kulturhistoriskFilter === KULTUR_FILTER_NON){
+          if (isKulturhistoriskClassifiedValue(klass)) return false;
+        } else if (normalizeKulturhistoriskClassKey(klass) !== normalizeKulturhistoriskClassKey(kulturhistoriskFilter)){
+          return false;
+        }
+      }
+
+      return true;
+    }
+
+    function initializeFilterInputHints(){
+      const years = buildingRecords
+        .map(item => Number(item && item.year))
+        .filter(value => Number.isFinite(value) && value > 0);
+      const areas = buildingRecords
+        .map(item => Number(item && item.atemp))
+        .filter(value => Number.isFinite(value) && value > 0);
+
+      if (years.length){
+        yearFilterBoundsMin = Math.floor(Math.min(...years));
+        yearFilterBoundsMax = Math.ceil(Math.max(...years));
+      }
+      if (yearFilterBoundsMin > yearFilterBoundsMax){
+        yearFilterBoundsMin = 1900;
+        yearFilterBoundsMax = 2026;
+      }
+      if (yearMinInput){
+        yearMinInput.min = String(yearFilterBoundsMin);
+        yearMinInput.max = String(yearFilterBoundsMax);
+      }
+      if (yearMaxInput){
+        yearMaxInput.min = String(yearFilterBoundsMin);
+        yearMaxInput.max = String(yearFilterBoundsMax);
+      }
+      if (yearMinSlider){
+        yearMinSlider.min = String(yearFilterBoundsMin);
+        yearMinSlider.max = String(yearFilterBoundsMax);
+      }
+      if (yearMaxSlider){
+        yearMaxSlider.min = String(yearFilterBoundsMin);
+        yearMaxSlider.max = String(yearFilterBoundsMax);
+      }
+      if (yearMinInput && String(yearMinInput.value).trim() === ""){
+        yearMinInput.value = String(yearFilterBoundsMin);
+      }
+      if (yearMaxInput && String(yearMaxInput.value).trim() === ""){
+        yearMaxInput.value = String(yearFilterBoundsMax);
+      }
+      syncYearFilterControls("init");
+
+      if (areas.length){
+        areaFilterBoundsMin = Math.floor(Math.min(...areas));
+        areaFilterBoundsMax = Math.ceil(Math.max(...areas));
+      }
+      if (areaFilterBoundsMin > areaFilterBoundsMax){
+        areaFilterBoundsMin = 1;
+        areaFilterBoundsMax = 10000;
+      }
+      if (areaMinInput){
+        areaMinInput.min = String(areaFilterBoundsMin);
+        areaMinInput.max = String(areaFilterBoundsMax);
+      }
+      if (areaMaxInput){
+        areaMaxInput.min = String(areaFilterBoundsMin);
+        areaMaxInput.max = String(areaFilterBoundsMax);
+      }
+      if (areaMinSlider){
+        areaMinSlider.min = String(areaFilterBoundsMin);
+        areaMinSlider.max = String(areaFilterBoundsMax);
+      }
+      if (areaMaxSlider){
+        areaMaxSlider.min = String(areaFilterBoundsMin);
+        areaMaxSlider.max = String(areaFilterBoundsMax);
+      }
+      if (areaMinInput && String(areaMinInput.value).trim() === ""){
+        areaMinInput.value = String(areaFilterBoundsMin);
+      }
+      if (areaMaxInput && String(areaMaxInput.value).trim() === ""){
+        areaMaxInput.value = String(areaFilterBoundsMax);
+      }
+      syncAreaFilterControls("init");
+    }
+
+    function syncOwnerFilterSelect(ownerFilter){
+      if (!ownerFilterSelect) return;
+      ownerFilterSelect.value = ownerFilter || OWNER_FILTER_ALL;
+    }
+
+    function updateOwnerFilterCount(){
+      if (!ownerFilterCount) return;
+      const shown = visibleBuildingRecords.length;
+      const noFormularShown = visibleBuildingRecords.reduce((sum, item) => (
+        isNoFormularRecord(item) ? sum + 1 : sum
+      ), 0);
+      const totalUuidSelections = uuidFilterSelectionMap.size;
+      const activeUuidSelections = getActiveUuidFilterSet().size;
+      if (activeOwnerFilter){
+        ownerFilterCount.textContent = `Showing ${shown} buildings for ${getOwnerLabel(activeOwnerFilter)}`;
+      } else {
+        ownerFilterCount.textContent = `Showing ${shown} buildings`;
+      }
+      if (totalUuidSelections > 0){
+        ownerFilterCount.textContent += ` (UUID filter ${activeUuidSelections}/${totalUuidSelections} checked)`;
+      }
+      if (showUnknownNoFormular){
+        ownerFilterCount.textContent += " (no FormularId hidden)";
+      }
+      if (hideVentBothJa){
+        ownerFilterCount.textContent += " (VentTypFTX/Fmed = Ja+Ja hidden)";
+      }
+      if (!showUnknownNoFormular && noFormularShown){
+        ownerFilterCount.textContent += ` (${noFormularShown} with no FormularId in view)`;
+      }
+      if (!hasDesoForAB){
+        ownerFilterCount.textContent += " (No DESO found for AB in current source)";
+      }
+    }
+
+    function formatWholeNumber(value){
+      const n = Number(value);
+      if (!Number.isFinite(n)) return "0";
+      return new Intl.NumberFormat(undefined, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      }).format(Math.round(n));
+    }
+
+    function splitTreemapItems(items){
+      if (!Array.isArray(items) || items.length <= 1){
+        return [items || [], []];
+      }
+      const total = items.reduce((sum, item) => sum + Number(item && item.value || 0), 0);
+      if (!Number.isFinite(total) || total <= 0){
+        const mid = Math.ceil(items.length / 2);
+        return [items.slice(0, mid), items.slice(mid)];
+      }
+      const target = total / 2;
+      let running = 0;
+      let splitIndex = 0;
+      for (let i = 0; i < items.length; i += 1){
+        const value = Number(items[i] && items[i].value || 0);
+        if (!Number.isFinite(value) || value <= 0) continue;
+        if (running + value > target && i > 0){
+          break;
+        }
+        running += value;
+        splitIndex = i + 1;
+      }
+      if (splitIndex <= 0) splitIndex = 1;
+      if (splitIndex >= items.length) splitIndex = items.length - 1;
+      return [items.slice(0, splitIndex), items.slice(splitIndex)];
+    }
+
+    function buildTreemapLayout(items, x, y, width, height, splitVertical, output){
+      if (!Array.isArray(items) || !items.length) return;
+      if (width <= 0 || height <= 0) return;
+
+      if (items.length === 1){
+        output.push({
+          ...items[0],
+          x,
+          y,
+          width,
+          height
+        });
+        return;
+      }
+
+      const total = items.reduce((sum, item) => sum + Number(item && item.value || 0), 0);
+      if (!Number.isFinite(total) || total <= 0){
+        const step = splitVertical ? (width / items.length) : (height / items.length);
+        for (let i = 0; i < items.length; i += 1){
+          buildTreemapLayout(
+            [items[i]],
+            splitVertical ? (x + (i * step)) : x,
+            splitVertical ? y : (y + (i * step)),
+            splitVertical ? step : width,
+            splitVertical ? height : step,
+            !splitVertical,
+            output
+          );
+        }
+        return;
+      }
+
+      const [groupA, groupB] = splitTreemapItems(items);
+      const sumA = groupA.reduce((sum, item) => sum + Number(item && item.value || 0), 0);
+      const ratioA = total > 0 ? Math.max(0, Math.min(1, sumA / total)) : 0.5;
+
+      if (splitVertical){
+        const widthA = width * ratioA;
+        buildTreemapLayout(groupA, x, y, widthA, height, !splitVertical, output);
+        buildTreemapLayout(groupB, x + widthA, y, width - widthA, height, !splitVertical, output);
+      } else {
+        const heightA = height * ratioA;
+        buildTreemapLayout(groupA, x, y, width, heightA, !splitVertical, output);
+        buildTreemapLayout(groupB, x, y + heightA, width, height - heightA, !splitVertical, output);
+      }
+    }
+
+    function getTreemapTextColor(colorCss){
+      const match = String(colorCss || "").match(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/i);
+      if (!match) return "#0f172a";
+      const r = Number(match[1]);
+      const g = Number(match[2]);
+      const b = Number(match[3]);
+      const luminance = ((0.299 * r) + (0.587 * g) + (0.114 * b)) / 255;
+      return luminance > 0.56 ? "#0f172a" : "#f8fafc";
+    }
+
+    function updateEnergySummaryTable(records){
+      if (!energySummaryBody) return;
+      const totalRecords = Array.isArray(records) ? records.length : 0;
+      if (!totalRecords){
+        energySummaryBody.innerHTML = `
+          <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#475569; font-size:12px;">
+            No buildings in current selection
+          </div>
+        `;
+        if (energySummaryFootnote){
+          energySummaryFootnote.textContent = "Treemap by building count (n=0)";
+        }
+        if (energySummaryLegend){
+          energySummaryLegend.innerHTML = "";
+        }
+        return;
+      }
+
+      const summaryByClass = new Map();
+      for (const classKey of ENERGY_CLASS_ROW_ORDER){
+        summaryByClass.set(classKey, 0);
+      }
+      for (const record of records){
+        if (!record) continue;
+        const normalizedClass = normalizeEnergyClass(record.energy_class);
+        const classKey = summaryByClass.has(normalizedClass) ? normalizedClass : "UNKNOWN";
+        summaryByClass.set(classKey, Number(summaryByClass.get(classKey) || 0) + 1);
+      }
+
+      const classItems = ENERGY_CLASS_ROW_ORDER
+        .map(classKey => {
+          const count = Number(summaryByClass.get(classKey) || 0);
+          const sharePercent = totalRecords > 0 ? (count / totalRecords) * 100 : 0;
+          return {
+            classKey,
+            label: classKey === "UNKNOWN" ? "Unknown" : classKey,
+            value: count,
+            sharePercent,
+            colorCss: ENERGY_CLASS_TOOLTIP_COLOR[classKey] || ENERGY_CLASS_TOOLTIP_COLOR.UNKNOWN
+          };
+        })
+        .sort((a, b) => b.value - a.value);
+      const treemapItems = classItems.filter(item => item.value > 0);
+
+      if (energySummaryLegend){
+        energySummaryLegend.innerHTML = classItems.map(item => `
+          <span class="energy-treemap-legend-item" title="${escAttr(`${item.label}: ${formatWholeNumber(item.value)} buildings (${formatMaybeNumber(item.sharePercent, 1)}%)`)}">
+            <span class="energy-treemap-legend-swatch" style="background:${item.colorCss};"></span>
+            <span>${escHtml(item.label)} ${formatWholeNumber(item.value)} (${formatMaybeNumber(item.sharePercent, 1)}%)</span>
+          </span>
+        `).join("");
+      }
+
+      if (!treemapItems.length){
+        energySummaryBody.innerHTML = `
+          <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#475569; font-size:12px;">
+            No energy class data in current selection
+          </div>
+        `;
+        if (energySummaryFootnote){
+          energySummaryFootnote.textContent = `Treemap by building count (n=${formatWholeNumber(totalRecords)})`;
+        }
+        return;
+      }
+
+      const rects = [];
+      buildTreemapLayout(treemapItems, 0, 0, 100, 100, true, rects);
+
+      energySummaryBody.innerHTML = rects.map(item => {
+        const textColor = getTreemapTextColor(item.colorCss);
+        const title = `${item.label}: ${formatWholeNumber(item.value)} buildings (${formatMaybeNumber(item.sharePercent, 1)}%)`;
+        const tileArea = Number(item.width || 0) * Number(item.height || 0);
+        const tinyTile = item.width < 7 || item.height < 6 || tileArea < 55;
+        const compactText = !tinyTile && (item.width < 15 || item.height < 11 || tileArea < 170);
+        const labelText = tinyTile
+          ? (item.label === "Unknown" ? "U" : item.label)
+          : item.label;
+        const labelHtml = `<div class="energy-treemap-class" style="font-size:${tinyTile ? 10 : 12}px;">${escHtml(labelText)}</div>`;
+        const valueHtml = tinyTile
+          ? ""
+          : (compactText
+              ? `<div class="energy-treemap-value">${formatWholeNumber(item.value)}</div>`
+              : `<div class="energy-treemap-value">${formatWholeNumber(item.value)} (${formatMaybeNumber(item.sharePercent, 1)}%)</div>`);
+        return `
+          <div
+            class="energy-treemap-tile"
+            title="${escAttr(title)}"
+            style="
+              left:${item.x}%;
+              top:${item.y}%;
+              width:${item.width}%;
+              height:${item.height}%;
+              background:${item.colorCss};
+              color:${textColor};
+              padding:${tinyTile ? 2 : (compactText ? 3 : 5)}px;
+            "
+          >
+            ${labelHtml}
+            ${valueHtml}
+          </div>
+        `;
+      }).join("");
+
+      if (energySummaryFootnote){
+        energySummaryFootnote.textContent = `Treemap by building count (n=${formatWholeNumber(totalRecords)}). Tile size is proportional to class share.`;
+      }
+    }
+
+    function normalizeUuid(value){
+      return String(value || "")
+        .trim()
+        .replace(/^["']+|["']+$/g, "")
+        .replace(/[{}]/g, "")
+        .toLowerCase();
+    }
+
+    function normalizeDesoCode(value){
+      return String(value || "").trim().toUpperCase().replace(/[^0-9A-Z]/g, "");
+    }
+
+    function getABDesoGroupKey(desoRaw){
+      const desoCode = normalizeDesoCode(desoRaw);
+      if (!desoCode) return null;
+      for (const group of AB_DESO_GROUPS){
+        if (group.prefixes.some(prefix => desoCode.startsWith(prefix))){
+          return group.key;
+        }
+      }
+      return null;
+    }
+
+    function extractOwnerName(properties){
+      const cpProperties = properties && typeof properties.cpProperties === "object" ? properties.cpProperties : {};
+      return cpProperties.firmanamn
+        || cpProperties.FIRMANAMN
+        || (properties && properties.firmanamn)
+        || (properties && properties.FIRMANAMN)
+        || (properties && properties["42P_FIRMANAMN"])
+        || null;
+    }
+
+    function extractBuildingUUID(properties){
+      return (properties && properties["50A_UUID"])
+        || (properties && properties.UUID)
+        || (properties && properties.uuid)
+        || (properties && properties.ID)
+        || null;
+    }
+
+    function extractDesoCode(properties){
+      const cpFootprintKey = properties
+        ? Object.keys(properties).find(key => String(key).toLowerCase() === "cpfootprint")
+        : null;
+      const cpFootprintRaw = cpFootprintKey ? properties[cpFootprintKey] : null;
+      let cpFootprint = null;
+      if (cpFootprintRaw && typeof cpFootprintRaw === "object"){
+        cpFootprint = cpFootprintRaw;
+      } else if (typeof cpFootprintRaw === "string"){
+        try {
+          cpFootprint = JSON.parse(cpFootprintRaw);
+        } catch {
+          cpFootprint = null;
+        }
+      }
+      const cpFootprintDeso = (cpFootprint && cpFootprint.DESO)
+        || (cpFootprint && cpFootprint.Deso)
+        || (cpFootprint && cpFootprint.deso)
+        || null;
+      const cpProperties = properties && typeof properties.cpProperties === "object" ? properties.cpProperties : {};
+      return cpFootprintDeso
+        || (cpProperties && cpProperties.DESO)
+        || (cpProperties && cpProperties.Deso)
+        || (cpProperties && cpProperties.deso)
+        || (properties && properties.DESO)
+        || (properties && properties.Deso)
+        || (properties && properties.deso)
+        || null;
+    }
+
+    async function loadOwnerIndex(){
+      try{
+        const nextIndex = new Map();
+        hasDesoForAB = false;
+        const sampledRes = await fetch("CityPlanner_sampled/owner_index.json", { cache: "no-store" });
+        if (!sampledRes.ok) throw new Error(`HTTP ${sampledRes.status}`);
+        const payload = await sampledRes.json();
+        const records = Array.isArray(payload && payload.records) ? payload.records : [];
+        for (const record of records){
+          const uuid = normalizeUuid(record && record.uuid);
+          const ownerRaw = record && record.owner;
+          if (!uuid || !ownerRaw) continue;
+          const ownerName = normalizeOwnerName(ownerRaw);
+          const desoCode = normalizeDesoCode((record && record.deso) || "");
+          const formularId = normalizeFormularId(record && record.formular_id);
+          if (ownerName === AB_OWNER_NAME && desoCode){
+            hasDesoForAB = true;
+          }
+          const abDesoGroupKey = ownerName === AB_OWNER_NAME ? getABDesoGroupKey(desoCode) : null;
+          nextIndex.set(uuid, { ownerName, desoCode, abDesoGroupKey, formularId });
+        }
+        buildingMetaByUuid = nextIndex;
+      } catch (error){
+        console.warn("Owner filter index could not be loaded from CityPlanner_sampled:", error);
+        buildingMetaByUuid = new Map();
+      }
+    }
+
+    function matchesOwnerFilter(meta, ownerFilter){
+      const ownerName = meta && meta.ownerName;
+      if (!ownerFilter) return true;
+      if (!ownerName) return false;
+      if (AB_DESO_GROUP_KEY_SET.has(ownerFilter)){
+        return ownerName === AB_OWNER_NAME && (meta && meta.abDesoGroupKey) === ownerFilter;
+      }
+      if (ownerFilter === OWNER_FILTER_NONE_OF_LISTED){
+        return !TARGET_OWNER_SET.has(ownerName);
+      }
+      return ownerName === ownerFilter;
+    }
+
+    function getBuildingMeta(uuid){
+      return buildingMetaByUuid.get(normalizeUuid(uuid)) || null;
+    }
+
+    function isNoFormularRecord(record){
+      if (!record || !record.uuid) return false;
+      return noFormularUuidSet.has(normalizeUuid(record.uuid));
+    }
+
+    async function loadNoFormularUuidSet(){
+      try{
+        const nextSet = new Set();
+
+        const ownerIndexRes = await fetch("CityPlanner_sampled/owner_index.json", { cache: "no-store" });
+        if (ownerIndexRes.ok){
+          const payload = await ownerIndexRes.json();
+          const records = Array.isArray(payload && payload.records) ? payload.records : [];
+          for (const record of records){
+            const uuid = normalizeUuid(record && record.uuid);
+            if (!uuid) continue;
+            if (record && record.no_formular_id === true){
+              nextSet.add(uuid);
+              continue;
+            }
+            if (record && record.has_formular_id === false){
+              nextSet.add(uuid);
+              continue;
+            }
+            const formularValue = String((record && record.formular_id) ?? "").trim();
+            if (formularValue === ""){
+              nextSet.add(uuid);
+            }
+          }
+          noFormularUuidSet = nextSet;
+          return;
+        }
+
+        const footprintRes = await fetch("CityPlanner_sampled/cpFootprints.geojson", { cache: "no-store" });
+        if (!footprintRes.ok) throw new Error("Failed to fetch CityPlanner_sampled/cpFootprints.geojson");
+        const geojson = await footprintRes.json();
+        const features = Array.isArray(geojson && geojson.features) ? geojson.features : [];
+        for (const feature of features){
+          const props = (feature && feature.properties) || {};
+          const uuid = normalizeUuid(props && props["50A_UUID"]);
+          if (!uuid) continue;
+          const formularId = String((props && props.FormularId) ?? "").trim();
+          const pFormularId = String((props && props.P_FormularId) ?? "").trim();
+          if (formularId === "" && pFormularId === ""){
+            nextSet.add(uuid);
+          }
+        }
+        noFormularUuidSet = nextSet;
+      } catch (error){
+        console.warn("No-FormularId index could not be loaded from CityPlanner_sampled:", error);
+        noFormularUuidSet = new Set();
+      }
+    }
+
+    function getBuildingOwnerName(uuid){
+      return getBuildingMeta(uuid)?.ownerName || null;
+    }
+
+    function getBuildingABGroup(uuid){
+      return getBuildingMeta(uuid)?.abDesoGroupKey || null;
+    }
+
+    function isABGroupFilter(ownerFilter){
+      return AB_DESO_GROUP_KEY_SET.has(ownerFilter);
+    }
+
+    function shouldKeepWithoutMeta(ownerFilter){
+      if (!ownerFilter) return true;
+      if (ownerFilter === OWNER_FILTER_NONE_OF_LISTED) return true;
+      if (isABGroupFilter(ownerFilter)) return false;
+      return TARGET_OWNER_SET.has(ownerFilter);
+    }
+
+    function updateVisibleLayers(records){
+      const targetDeck = getDeckTarget();
+      if (!targetDeck) return;
+      const activeLayers = Array.isArray(targetDeck?.props?.layers)
+        ? targetDeck.props.layers
+        : [];
+      if (!activeLayers.length) return;
+      const baseLayers = activeLayers.filter(layer => {
+        const layerId = String((layer && (layer.id || (layer.props && layer.props.id))) || "");
+        if (layerId === WINDOW_BAND_LAYER_ID) return false;
+        if (layerId.endsWith(ROOF_OVERLAY_LAYER_SUFFIX)) return false;
+        return true;
+      });
+      if (!baseLayers.length) return;
+      const renderedRecords = buildRenderedRecords(records);
+      const roofOverlayRecords = buildRoofOverlayRecords(records);
+      const windowBandPaths = !applyEnergyClassColors ? buildWindowBandPaths(records) : [];
+      const fillAccessor = applyEnergyClassColors
+        ? ((d) => (d && Array.isArray(d.color) && d.color.length >= 3 ? d.color : [150, 150, 150]))
+        : (() => WALL_NEUTRAL_FILL_COLOR);
+      const lineAccessor = applyEnergyClassColors
+        ? ((d) => (d && Array.isArray(d.color) && d.color.length >= 3 ? d.color : [120, 120, 120]))
+        : (() => WALL_NEUTRAL_LINE_COLOR);
+      const nextLayers = baseLayers.map(layer => {
+        if (layer && typeof layer.clone === "function"){
+          return layer.clone({
+            data: renderedRecords,
+            getFillColor: fillAccessor,
+            getLineColor: lineAccessor
+          });
+        }
+        return layer;
+      });
+
+      const sourcePolygonLayer = baseLayers.find(layer => (
+        layer
+        && typeof layer.clone === "function"
+        && layer.props
+        && typeof layer.props.getPolygon !== "undefined"
+      ));
+      if (!applyEnergyClassColors && sourcePolygonLayer && roofOverlayRecords.length){
+        nextLayers.push(sourcePolygonLayer.clone({
+          id: `${sourcePolygonLayer.id || "buildings"}${ROOF_OVERLAY_LAYER_SUFFIX}`,
+          data: roofOverlayRecords,
+          pickable: false,
+          filled: true,
+          stroked: false,
+          wireframe: false,
+          extruded: true,
+          getPolygon: (d) => d.__roofPolygon,
+          getElevation: () => ROOF_OVERLAY_THICKNESS,
+          getFillColor: () => ROOF_HIGHLIGHT_COLOR,
+          getLineColor: () => ROOF_HIGHLIGHT_COLOR,
+          material: ROOF_OVERLAY_MATERIAL,
+          getPolygonOffset: () => [0, -200]
+        }));
+      }
+
+      if (!applyEnergyClassColors && windowBandPaths.length && typeof deck !== "undefined" && typeof deck.PathLayer === "function"){
+        nextLayers.push(new deck.PathLayer({
+          id: WINDOW_BAND_LAYER_ID,
+          data: windowBandPaths,
+          pickable: false,
+          widthUnits: "meters",
+          getPath: (d) => d.path,
+          getColor: () => WINDOW_BAND_COLOR,
+          getWidth: () => WINDOW_BAND_WIDTH_METERS,
+          rounded: true,
+          jointRounded: true,
+          capRounded: true,
+          miterLimit: 1.6,
+          billboard: false,
+          parameters: {
+            depthTest: true
+          }
+        }));
+      }
+      targetDeck.setProps({ layers: nextLayers, onClick: handleMapBuildingClick });
+    }
+
+    function applyOwnerFilter(ownerFilter){
+      activeOwnerFilter = ownerFilter;
+      syncOwnerFilterSelect(activeOwnerFilter);
+      if (showUnknownNoFormularToggle){
+        showUnknownNoFormularToggle.checked = showUnknownNoFormular;
+      }
+      if (includeUnknownConstructionYearToggle){
+        includeUnknownConstructionYearToggle.checked = includeUnknownConstructionYear;
+      }
+      if (includeUnknownAreaToggle){
+        includeUnknownAreaToggle.checked = includeUnknownArea;
+      }
+      if (hideVentBothJaToggle){
+        hideVentBothJaToggle.checked = hideVentBothJa;
+      }
+      const activeUuidFilterSet = getActiveUuidFilterSet();
+      const hasUuidFilterSelection = uuidFilterSelectionMap.size > 0;
+      visibleBuildingRecords = buildingRecords.filter(item => {
+        if (!item || !item.uuid) return false;
+        if (hasUuidFilterSelection){
+          return activeUuidFilterSet.has(normalizeUuid(item.uuid));
+        }
+        if (hideVentBothJa && recordHasVentBothJa(item)) return false;
+        if (showUnknownNoFormular && isNoFormularRecord(item)) return false;
+        if (!recordPassesAttributeFilters(item)) return false;
+        if (!activeOwnerFilter) return true;
+        if (!buildingMetaByUuid.size){
+          return shouldKeepWithoutMeta(activeOwnerFilter);
+        }
+        const meta = getBuildingMeta(item.uuid);
+        if (meta){
+          return matchesOwnerFilter(meta, activeOwnerFilter);
+        }
+        return false;
+      });
+
+      visibleBuildingLookup = new Map(
+        visibleBuildingRecords
+          .filter(item => item && item.uuid)
+          .map(item => [normalizeUuid(item.uuid), item])
+      );
+      updateVisibleLayers(visibleBuildingRecords);
+      updateEnergySummaryTable(visibleBuildingRecords);
+      updateOwnerFilterCount();
+    }
+
+    function focusBuildingById(buildingId){
+      const normalized = normalizeUuid(buildingId);
+      if (!normalized){
+        updateSelectedBuildingStatus(null);
+        hideBuildingSidebar();
+        return;
+      }
+
+      const building = visibleBuildingLookup.get(normalized);
       if (!building){
-        updateSelectedBuildingStatus({ address: `Not found (${buildingId})` });
+        const ownerName = getBuildingOwnerName(normalized);
+        const abGroup = getBuildingABGroup(normalized);
+        if (activeOwnerFilter && isABGroupFilter(activeOwnerFilter) && ownerName === AB_OWNER_NAME && abGroup !== activeOwnerFilter){
+          updateSelectedBuildingStatus({ address: `Hidden by owner + DeSO filter (${getOwnerLabel(activeOwnerFilter)})` });
+        } else if (ownerName && activeOwnerFilter && ownerName !== activeOwnerFilter && !isABGroupFilter(activeOwnerFilter)){
+          updateSelectedBuildingStatus({ address: `Hidden by owner filter (${getOwnerLabel(activeOwnerFilter)})` });
+        } else {
+          updateSelectedBuildingStatus({ address: `Not found (${buildingId})` });
+        }
+        hideBuildingSidebar();
         return;
       }
 
       updateSelectedBuildingStatus(building);
+      showBuildingSidebar(building);
       const center = getPolygonCenter(building.polygon);
       if (!center) return;
 
@@ -90112,13 +92463,186 @@
     window.addEventListener("message", function(event){
       const payload = event.data;
       if (!payload || payload.type !== "svb:selected-building") return;
+      const ownerFilterRaw = normalizeOwnerName(payload.ownerFilter);
+      const ownerFilter = (!ownerFilterRaw || ownerFilterRaw === OWNER_FILTER_ALL) ? null : ownerFilterRaw;
+      if (typeof payload.showUnknownNoFormular === "boolean"){
+        showUnknownNoFormular = payload.showUnknownNoFormular;
+      }
+      applyOwnerFilter(ownerFilter);
       focusBuildingById(payload.buildingId);
     });
 
-    const initialBuildingId = new URLSearchParams(window.location.search).get("buildingId");
-    if (initialBuildingId){
-      focusBuildingById(initialBuildingId);
+    if (ownerFilterSelect){
+      ownerFilterSelect.addEventListener("change", function(){
+        applyOwnerFilter(getOwnerFilterFromSelect());
+        updateSelectedBuildingStatus(null);
+        hideBuildingSidebar();
+      });
     }
+    if (filtersToggleButton){
+      filtersToggleButton.addEventListener("click", function(){
+        const expanded = filtersToggleButton.getAttribute("aria-expanded") === "true";
+        setFiltersExpanded(!expanded);
+      });
+      setFiltersExpanded(false);
+    }
+    function handleAttributeFilterChange(){
+      applyOwnerFilter(getOwnerFilterFromSelect());
+      updateSelectedBuildingStatus(null);
+      hideBuildingSidebar();
+    }
+
+    function handleYearControlChange(source){
+      syncYearFilterControls(source);
+      handleAttributeFilterChange();
+    }
+
+    function handleAreaControlChange(source){
+      syncAreaFilterControls(source);
+      handleAttributeFilterChange();
+    }
+
+    if (yearMinInput){
+      yearMinInput.addEventListener("change", function(){
+        handleYearControlChange("input-min");
+      });
+    }
+    if (yearMaxInput){
+      yearMaxInput.addEventListener("change", function(){
+        handleYearControlChange("input-max");
+      });
+    }
+    if (yearMinSlider){
+      yearMinSlider.addEventListener("input", function(){
+        handleYearControlChange("slider-min");
+      });
+    }
+    if (yearMaxSlider){
+      yearMaxSlider.addEventListener("input", function(){
+        handleYearControlChange("slider-max");
+      });
+    }
+    if (areaMinInput){
+      areaMinInput.addEventListener("change", function(){
+        handleAreaControlChange("input-min");
+      });
+    }
+    if (areaMaxInput){
+      areaMaxInput.addEventListener("change", function(){
+        handleAreaControlChange("input-max");
+      });
+    }
+    if (areaMinSlider){
+      areaMinSlider.addEventListener("input", function(){
+        handleAreaControlChange("slider-min");
+      });
+    }
+    if (areaMaxSlider){
+      areaMaxSlider.addEventListener("input", function(){
+        handleAreaControlChange("slider-max");
+      });
+    }
+    for (const checkbox of energyClassFilterCheckboxes){
+      if (!checkbox) continue;
+      checkbox.addEventListener("change", handleAttributeFilterChange);
+    }
+    if (includeUnknownEnergyClassToggle){
+      includeUnknownEnergyClassToggle.addEventListener("change", handleAttributeFilterChange);
+    }
+    if (districtHeatingConnectedOnlyToggle){
+      districtHeatingConnectedOnlyToggle.addEventListener("change", handleAttributeFilterChange);
+    }
+    if (kulturhistoriskFilterSelect){
+      kulturhistoriskFilterSelect.addEventListener("change", handleAttributeFilterChange);
+    }
+    if (uuidSearchButton){
+      uuidSearchButton.addEventListener("click", handleUuidSearch);
+    }
+    if (uuidSearchInput){
+      uuidSearchInput.addEventListener("keydown", function(event){
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        handleUuidSearch();
+      });
+    }
+    if (uuidClearButton){
+      uuidClearButton.addEventListener("click", function(){
+        clearUuidFilterSelection();
+      });
+    }
+    if (uuidFilterSelected){
+      uuidFilterSelected.addEventListener("change", function(event){
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement) || target.type !== "checkbox") return;
+        const uuidKey = normalizeUuid(target.getAttribute("data-uuid"));
+        if (!uuidKey || !uuidFilterSelectionMap.has(uuidKey)) return;
+        const info = uuidFilterSelectionMap.get(uuidKey);
+        uuidFilterSelectionMap.set(uuidKey, {
+          uuid: String((info && info.uuid) || uuidKey),
+          checked: Boolean(target.checked)
+        });
+        const activeCount = getActiveUuidFilterSet().size;
+        setUuidFilterFeedback(`UUID filter active: ${activeCount}/${uuidFilterSelectionMap.size} checked.`);
+        applyUuidFilterFromSelection({ focusSelection: true });
+      });
+    }
+    if (showUnknownNoFormularToggle){
+      showUnknownNoFormularToggle.addEventListener("change", function(){
+        showUnknownNoFormular = Boolean(showUnknownNoFormularToggle.checked);
+        applyOwnerFilter(getOwnerFilterFromSelect());
+        updateSelectedBuildingStatus(null);
+        hideBuildingSidebar();
+      });
+    }
+    if (hideVentBothJaToggle){
+      hideVentBothJaToggle.addEventListener("change", function(){
+        hideVentBothJa = Boolean(hideVentBothJaToggle.checked);
+        applyOwnerFilter(getOwnerFilterFromSelect());
+        updateSelectedBuildingStatus(null);
+        hideBuildingSidebar();
+      });
+    }
+    if (includeUnknownConstructionYearToggle){
+      includeUnknownConstructionYearToggle.addEventListener("change", function(){
+        includeUnknownConstructionYear = Boolean(includeUnknownConstructionYearToggle.checked);
+        applyOwnerFilter(getOwnerFilterFromSelect());
+        updateSelectedBuildingStatus(null);
+        hideBuildingSidebar();
+      });
+    }
+    if (includeUnknownAreaToggle){
+      includeUnknownAreaToggle.addEventListener("change", function(){
+        includeUnknownArea = Boolean(includeUnknownAreaToggle.checked);
+        applyOwnerFilter(getOwnerFilterFromSelect());
+        updateSelectedBuildingStatus(null);
+        hideBuildingSidebar();
+      });
+    }
+    if (applyEnergyClassColorsToggle){
+      applyEnergyClassColorsToggle.addEventListener("change", function(){
+        applyEnergyClassColors = Boolean(applyEnergyClassColorsToggle.checked);
+        updateVisibleLayers(visibleBuildingRecords);
+      });
+    }
+    if (buildingSidebarClose){
+      buildingSidebarClose.addEventListener("click", function(event){
+        event.stopPropagation();
+        hideBuildingSidebar();
+      });
+    }
+
+    const initialBuildingId = new URLSearchParams(window.location.search).get("buildingId");
+    Promise.all([loadOwnerIndex(), loadNoFormularUuidSet(), loadDistrictHeatingStatusIndex(), loadVentBothJaIndex(), loadKulturhistoriskIndex()]).finally(() => {
+      bindDeckClickHandler();
+      initializeFilterInputHints();
+      populateKulturhistoriskFilterOptions();
+      renderUuidFilterSelectionList();
+      setUuidFilterFeedback("No UUID filter active");
+      applyOwnerFilter(activeOwnerFilter || getOwnerFilterFromSelect());
+      if (initialBuildingId){
+        focusBuildingById(initialBuildingId);
+      }
+    });
 
   </script>
 </html>

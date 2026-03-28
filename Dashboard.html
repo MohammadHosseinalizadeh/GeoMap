@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Retrofit Results Dashboard</title>
+  <title>Oden-SvB</title>
 
   <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
 
@@ -55,21 +55,6 @@
       gap:12px;
     }
 
-    .brand-logo{
-      width:auto;
-      height:88px;
-      border-radius:16px;
-      object-fit:contain;
-      object-position:center;
-      display:block;
-      max-width:260px;
-      border:1px solid rgba(148,163,184,.28);
-      box-shadow:
-        0 8px 20px rgba(2,6,23,.35),
-        inset 0 1px 0 rgba(255,255,255,.08);
-      background: rgba(255,255,255,.04);
-      flex:0 0 auto;
-    }
     .subtitle{
       margin-top:6px;
       color: var(--muted);
@@ -407,7 +392,7 @@
     .kpis{
       margin-top: 14px;
       display:grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 12px;
     }
 
@@ -557,11 +542,6 @@
         grid-template-columns: 1fr;
       }
       .viewer-frame{ height: 320px; }
-      .brand-logo{
-        width:auto;
-        height:60px;
-        max-width:180px;
-      }
     }
     .sectionTitle{
       font-size:16px;
@@ -585,10 +565,9 @@
     <header>
       <div>
         <div class="brand-row">
-          <img class="brand-logo" src="Logo.jpg" alt="Dashboard logo" />
-          <h1>Retrofit Results Dashboard</h1>
+          <h1>Oden-SvB</h1>
         </div>
-        <div class="subtitle">Select an ECM and a building — view KPIs + interactive plots and a results table.</div>
+        <div class="subtitle">Select any ECM component combination (Roof, Facade, Window, Heat Recovery). The dashboard resolves the exact scenario for all available combinations.</div>
         <div class="status" id="statusLine"></div>
       </div>
     </header>
@@ -597,10 +576,15 @@
       <!-- LEFT -->
       <div class="card">
         <div class="controls">
+          <div class="control-field">
+            <label class="control-label" for="bldSelect">1. Select building</label>
+            <select id="bldSelect"></select>
+          </div>
+
           <div class="configs-block">
             <div class="configs-head">
-              <div class="configs-title">Configs</div>
-              <div id="ecmSelectionInfo" class="configs-meta">Select ECM scenarios</div>
+              <div class="configs-title">2. Select ECM</div>
+              <div id="ecmSelectionInfo" class="configs-meta">Select ECM components</div>
             </div>
             <div class="checkbox-panel">
               <div id="ecmCheckboxList" class="checkbox-list"></div>
@@ -608,15 +592,10 @@
           </div>
 
           <div class="control-field">
-            <label class="control-label" for="bldSelect">Building</label>
-            <select id="bldSelect"></select>
-          </div>
-
-          <div class="control-field">
             <label class="control-label" for="compareBaseline">Comparison</label>
             <div class="toggle" title="Show baseline vs selected ECM deltas">
               <input id="compareBaseline" type="checkbox" checked />
-              <span>Compare with baseline (SvB_Base)</span>
+              <span id="compareBaselineLabel">Compare with baseline (SvB_Base)</span>
             </div>
           </div>
         </div>
@@ -675,7 +654,7 @@
               <tr>
                 <th>Metric</th>
                 <th>Selected Value</th>
-                <th>Base Value</th>
+                <th>Baseline Value</th>
                 <th>% Change vs Baseline</th>
               </tr>
             </thead>
@@ -683,8 +662,32 @@
           </table>
         </div>
 
+        <div style="height:12px;"></div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div>
+            <div style="font-weight:650;">Energy Class Distribution</div>
+            <div class="small">Share of buildings in the selected scenario.</div>
+          </div>
+        </div>
+
+        <div style="height:10px;"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Energy Class</th>
+                <th style="text-align:right;">Buildings</th>
+                <th style="text-align:right;">Share</th>
+              </tr>
+            </thead>
+            <tbody id="energyClassShareBody"></tbody>
+          </table>
+        </div>
+
         <div class="small">
-          Note: Your current <b>Dynamic_SvB.json</b> contains annual-like summary metrics (SpaceHeating, DHW, losses, etc.).
+          Note: Your current <b>Dynamic_SvB.json</b> contains annual-like summary metrics (SpaceHeating, DHW, losses, and HeatRecovery).
           When you provide the time-series file, we can upgrade the two plots to true 8760 curves.
         </div>
       </div>
@@ -710,15 +713,17 @@
  */
 
 let data = {};
-const BASELINE_KEY = "SvB_Base";
+let baselineKey = "SvB_Base";
 
 // UI refs
 const ecmCheckboxList = document.getElementById("ecmCheckboxList");
 const ecmSelectionInfo = document.getElementById("ecmSelectionInfo");
 const bldSelect = document.getElementById("bldSelect");
 const compareBaseline = document.getElementById("compareBaseline");
+const compareBaselineLabel = document.getElementById("compareBaselineLabel");
 const kpiRow = document.getElementById("kpiRow");
 const resultsTable = document.getElementById("resultsTable");
+const energyClassShareBody = document.getElementById("energyClassShareBody");
 const btnDownload = document.getElementById("btnDownload");
 const statusLine = document.getElementById("statusLine");
 const building3dFrame = document.getElementById("building3dFrame");
@@ -759,76 +764,59 @@ function pushSelectionTo3D(payload){
   building3dFrame.contentWindow.postMessage(payload, "*");
 }
 
-const ECM_LABEL_MAP = {
-  SvB_Base: "Baseline",
-  SvB_Attic: "Roof insul.",
-  SvB_Window: "Window insul.",
-  SvB_Envelope: "Facade insul.",
-  SvB_Attic_Window: "Roof insul. + Window insul.",
-  SvB_Attic_Envelope: "Roof insul. + Facade insul.",
-  SvB_Attic_Envelope_Window: "Roof insul. + Facade insul. + Window insul.",
-  SvB_envwind: "Facade insul. + Window insul.",
-  SvB_attenvwind: "Roof insul. + Facade insul. + Window insul.",
-  SvB_WindBlocker: "Wind blocker",
-  SvB_PV: "PV",
-  SvB_F_to_FX: "F to FX",
-  SvB_FT_to_FTX: "FT to FTX",
-  SvB_Envelope_Window: "Facade insul. + Window insul.",
-  Envelope_Window: "Facade insul. + Window insul."
+function isBaselineECM(ecm){
+  return /base/i.test(String(ecm || ""));
+}
+
+function normalizeToken(token){
+  const raw = String(token || "").trim().toLowerCase();
+  const compact = raw.replace(/[^a-z0-9]/g, "");
+  if (!compact) return "";
+  if (compact === "attic") return "roof";
+  if (compact === "envelope") return "facade";
+  if (compact === "heatrecovery") return "heatrecovery";
+  return compact;
+}
+
+function splitScenarioTokens(ecm){
+  if (!ecm) return [];
+  const cleaned = String(ecm).replace(/^SvB_?/i, "");
+  if (!cleaned || isBaselineECM(cleaned)) return ["base"];
+  return cleaned
+    .split(/[_\s]+/)
+    .map(normalizeToken)
+    .filter(Boolean)
+    .filter(token => token !== "base");
+}
+
+const ECM_TOKEN_LABEL_MAP = {
+  base: "Baseline",
+  roof: "Roof",
+  facade: "Facade",
+  window: "Window",
+  heatrecovery: "Heat Recovery"
 };
 
-const ECM_DESCRIPTION_MAP = {
-  SvB_Base: "Reference case without additional retrofit measures",
-  SvB_Attic: "Attic retrofit scenario",
-  SvB_Window: "Improved window envelope performance",
-  SvB_Envelope: "Upgraded facade insulation",
-  SvB_Attic_Window: "Combined attic and window retrofit",
-  SvB_Attic_Envelope: "Combined attic and facade retrofit",
-  SvB_Attic_Envelope_Window: "Combined attic, facade and window retrofit",
-  SvB_envwind: "Combined facade and window retrofit",
-  SvB_attenvwind: "Combined attic, facade and window retrofit",
-  SvB_WindBlocker: "Reduced infiltration via wind blocking",
-  SvB_PV: "Photovoltaic generation scenario",
-  SvB_F_to_FX: "Configuration shift from F to FX",
-  SvB_FT_to_FTX: "Configuration shift from FT to FTX",
-  SvB_Envelope_Window: "Combined facade and window retrofit"
+const ECM_TOKEN_BADGE_MAP = {
+  base: "BS",
+  roof: "RF",
+  facade: "FA",
+  window: "WN",
+  heatrecovery: "HR"
 };
 
-const ECM_BADGE_MAP = {
-  SvB_Base: "BS",
-  SvB_Attic: "AT",
-  SvB_Window: "WI",
-  SvB_Envelope: "FI",
-  SvB_Attic_Window: "AW",
-  SvB_Attic_Envelope: "AE",
-  SvB_Attic_Envelope_Window: "AFW",
-  SvB_envwind: "FW",
-  SvB_attenvwind: "AFW",
-  SvB_WindBlocker: "WB",
-  SvB_PV: "PV",
-  SvB_F_to_FX: "FX",
-  SvB_FT_to_FTX: "FT",
-  SvB_Envelope_Window: "EW",
-  Envelope_Window: "EW"
+const ENERGY_CLASS_COLORS = {
+  A:"#1db954",
+  B:"#3ddc97",
+  C:"#b7e075",
+  D:"#ffd166",
+  E:"#ff9f1c",
+  F:"#ff6b6b",
+  G:"#d62828",
+  Unknown:"#888"
 };
 
-const ECM_COLOR_MAP = {
-  SvB_Base: "#6b7280",
-  SvB_Attic: "#8c564b",
-  SvB_Window: "#1f77b4",
-  SvB_Envelope: "#ff7f0e",
-  SvB_Attic_Window: "#8b5cf6",
-  SvB_Attic_Envelope: "#22c55e",
-  SvB_Attic_Envelope_Window: "#d62728",
-  SvB_envwind: "#17becf",
-  SvB_attenvwind: "#d62728",
-  SvB_WindBlocker: "#2ca02c",
-  SvB_PV: "#bcbd22",
-  SvB_F_to_FX: "#9467bd",
-  SvB_FT_to_FTX: "#d62728",
-  SvB_Envelope_Window: "#17becf",
-  Envelope_Window: "#17becf"
-};
+const ENERGY_CLASS_ORDER = ["A", "B", "C", "D", "E", "F", "G", "Unknown"];
 
 const ECM_FALLBACK_COLORS = [
   "#1f77b4",
@@ -854,99 +842,90 @@ function hexToRgba(hex, alpha=1){
 }
 
 function getECMColor(ecm, alpha=0.9){
-  const mapped = ECM_COLOR_MAP[ecm];
-  if (mapped) return hexToRgba(mapped, alpha);
+  const key = String(ecm || "").toLowerCase();
+  if (isBaselineECM(ecm)) return hexToRgba("#6b7280", alpha);
+  if (key.includes("heatrecovery")) return hexToRgba("#14b8a6", alpha);
+  if (key.includes("window") && key.includes("facade") && key.includes("roof")) return hexToRgba("#7c3aed", alpha);
+  if (key.includes("window") && key.includes("facade")) return hexToRgba("#0ea5e9", alpha);
+  if (key.includes("window") && key.includes("roof")) return hexToRgba("#6366f1", alpha);
+  if (key.includes("facade") && key.includes("roof")) return hexToRgba("#22c55e", alpha);
+  if (key.includes("window")) return hexToRgba("#3b82f6", alpha);
+  if (key.includes("facade")) return hexToRgba("#f97316", alpha);
+  if (key.includes("roof")) return hexToRgba("#8b5cf6", alpha);
+
   let hash = 0;
-  for (let i = 0; i < ecm.length; i += 1){
-    hash = ((hash << 5) - hash) + ecm.charCodeAt(i);
+  for (let i = 0; i < key.length; i += 1){
+    hash = ((hash << 5) - hash) + key.charCodeAt(i);
     hash |= 0;
   }
   const fallback = ECM_FALLBACK_COLORS[Math.abs(hash) % ECM_FALLBACK_COLORS.length];
   return hexToRgba(fallback, alpha);
 }
 
-function isSelectableECM(ecm){
-  return !/base/i.test(ecm);
+function getAvailableECMs(){
+  return Object.keys(data)
+    .filter(ecm => !isBaselineECM(ecm))
+    .sort((a, b) => {
+      const sizeDiff = splitScenarioTokens(a).length - splitScenarioTokens(b).length;
+      if (sizeDiff !== 0) return sizeDiff;
+      return formatECMLabel(a).localeCompare(formatECMLabel(b));
+    });
 }
 
-const EMBEDDED_ECMS = [
-  "SvB_Attic",
-  "SvB_Window",
-  "SvB_Envelope"
-];
+function getComponentSetKey(tokens){
+  const unique = Array.from(new Set((tokens || []).map(normalizeToken).filter(Boolean).filter(t => t !== "base")));
+  return unique.sort().join("|");
+}
 
-const ECM_COMBINATION_RULES = [
-  {
-    whenChecked: ["SvB_Attic", "SvB_Window", "SvB_Envelope"],
-    scenarioCandidates: [
-      "SvB_Attic_Envelope_Window",
-      "SvB_attenvwind",
-      "SvB_ATTIC_envelope_Window",
-      "ATTIC_envelope_Window",
-      "Attic_Envelope_Window"
-    ]
-  },
-  {
-    whenChecked: ["SvB_Window", "SvB_Envelope"],
-    scenarioCandidates: [
-      "SvB_Envelope_Window",
-      "SvB_envwind",
-      "Envelope_Window"
-    ]
-  },
-  {
-    whenChecked: ["SvB_Attic", "SvB_Envelope"],
-    scenarioCandidates: [
-      "SvB_Attic_Envelope",
-      "Attic_Envelope"
-    ]
-  },
-  {
-    whenChecked: ["SvB_Attic", "SvB_Window"],
-    scenarioCandidates: [
-      "SvB_Attic_Window",
-      "Attic_Window"
-    ]
+function findScenarioByComponents(components){
+  const targetKey = getComponentSetKey(components);
+  if (!targetKey) return null;
+  const candidates = getAvailableECMs().filter(ecm => getComponentSetKey(splitScenarioTokens(ecm)) === targetKey);
+  if (!candidates.length) return null;
+  return candidates.sort((a, b) => a.localeCompare(b))[0];
+}
+
+function getAvailableComponents(){
+  const componentSet = new Set();
+  for (const ecm of getAvailableECMs()){
+    for (const token of splitScenarioTokens(ecm)){
+      componentSet.add(token);
+    }
   }
-];
-
-function getAvailableECMs(){
-  return EMBEDDED_ECMS.filter(ecm => isSelectableECM(ecm) && data[ecm]);
+  const preferredOrder = ["roof", "facade", "window", "heatrecovery"];
+  const ordered = Array.from(componentSet).sort((a, b) => {
+    const ai = preferredOrder.indexOf(a);
+    const bi = preferredOrder.indexOf(b);
+    if (ai !== -1 || bi !== -1){
+      if (ai === -1) return 1;
+      if (bi === -1) return -1;
+      if (ai !== bi) return ai - bi;
+    }
+    return formatECMLabel(a).localeCompare(formatECMLabel(b));
+  });
+  const withSingles = ordered.filter(token => !!findScenarioByComponents([token]));
+  return withSingles.length ? withSingles : ordered;
 }
 
 function getSelectedECMs(){
-  return Array.from(document.querySelectorAll('input[name="ecmChoice"]:checked')).map(el => el.value);
-}
-
-function resolveScenarioKey(candidates){
-  if (!Array.isArray(candidates) || !candidates.length) return null;
-  const keys = Object.keys(data);
-  for (const candidate of candidates){
-    const exact = keys.find(k => k === candidate);
-    if (exact) return exact;
-    const insensitive = keys.find(k => k.toLowerCase() === String(candidate).toLowerCase());
-    if (insensitive) return insensitive;
+  const selected = [];
+  for (const el of Array.from(document.querySelectorAll('input[name="ecmChoice"]:checked'))){
+    const raw = String(el.value || "");
+    if (data[raw]){
+      for (const token of splitScenarioTokens(raw)){
+        selected.push(token);
+      }
+      continue;
+    }
+    const token = normalizeToken(raw);
+    if (token) selected.push(token);
   }
-  return null;
+  return Array.from(new Set(selected));
 }
 
 function getEffectiveSelectedECMs(selected = getSelectedECMs()){
-  let effective = [...selected];
-  const rules = [...ECM_COMBINATION_RULES].sort((a, b) => b.whenChecked.length - a.whenChecked.length);
-
-  for (const rule of rules){
-    const hasAllInputs = rule.whenChecked.every(ecm => effective.includes(ecm));
-    const scenarioKey = resolveScenarioKey(rule.scenarioCandidates);
-    const comboAvailable = !!scenarioKey;
-    if (!hasAllInputs || !comboAvailable) continue;
-
-    effective = effective.filter(ecm => !rule.whenChecked.includes(ecm));
-    if (!effective.includes(scenarioKey)){
-      effective.push(scenarioKey);
-    }
-  }
-
-  return effective;
+  const scenario = findScenarioByComponents(selected);
+  return scenario ? [scenario] : [];
 }
 
 function getPrimaryECM(){
@@ -955,25 +934,88 @@ function getPrimaryECM(){
 }
 
 function formatECMLabel(ecm){
-  if (ECM_LABEL_MAP[ecm]) return ECM_LABEL_MAP[ecm];
-  return ecm.replace(/^SvB_/, "").replaceAll("_", " ");
+  if (isBaselineECM(ecm)) return "Baseline";
+  const tokens = splitScenarioTokens(ecm);
+  if (!tokens.length) return String(ecm || "");
+  return tokens.map((token) => {
+    const lower = token.toLowerCase();
+    if (ECM_TOKEN_LABEL_MAP[lower]) return ECM_TOKEN_LABEL_MAP[lower];
+    return token.charAt(0).toUpperCase() + token.slice(1);
+  }).join(" + ");
 }
 
 function getECMBadge(ecm){
-  if (ECM_BADGE_MAP[ecm]) return ECM_BADGE_MAP[ecm];
-  const parts = formatECMLabel(ecm).split(" ").filter(Boolean);
-  return (parts[0]?.[0] || ecm[0] || "E").toUpperCase() + (parts[1]?.[0] || "");
+  if (isBaselineECM(ecm)) return "BS";
+  const tokens = splitScenarioTokens(ecm);
+  if (!tokens.length) return "EC";
+  return tokens
+    .slice(0, 3)
+    .map(token => ECM_TOKEN_BADGE_MAP[token.toLowerCase()] || token.slice(0, 2).toUpperCase())
+    .join("")
+    .slice(0, 4);
 }
 
 function getECMTooltip(ecm){
-  return ECM_DESCRIPTION_MAP[ecm] || `${formatECMLabel(ecm)} scenario`;
+  if (isBaselineECM(ecm)) return "Reference baseline scenario";
+  if (data[ecm]) return `${formatECMLabel(ecm)} scenario`;
+  return `${formatECMLabel(ecm)} component`;
+}
+
+function normalizeEnergyDeclaration(value){
+  const letter = String(value ?? "").trim().toUpperCase();
+  return /^[A-G]$/.test(letter) ? letter : "Unknown";
+}
+
+function renderEnergyClassDistribution(ecm){
+  if (!energyClassShareBody) return;
+  const scenarioEntries = Object.values(data?.[ecm] || {});
+  if (!scenarioEntries.length){
+    energyClassShareBody.innerHTML = `<tr><td colspan="3" class="small">No scenario data available.</td></tr>`;
+    return;
+  }
+
+  const counts = {};
+  for (const cls of ENERGY_CLASS_ORDER){
+    counts[cls] = 0;
+  }
+
+  for (const row of scenarioEntries){
+    const cls = normalizeEnergyDeclaration(row?.meta?.declaration);
+    counts[cls] = (counts[cls] || 0) + 1;
+  }
+
+  const total = scenarioEntries.length;
+  energyClassShareBody.innerHTML = ENERGY_CLASS_ORDER.map((cls) => {
+    const count = counts[cls] || 0;
+    const share = total > 0 ? (count / total) * 100 : 0;
+    const color = ENERGY_CLASS_COLORS[cls] || ENERGY_CLASS_COLORS.Unknown;
+    return `
+      <tr>
+        <td><span style="color:${color};">■</span> ${cls}</td>
+        <td style="text-align:right;">${formatNum(count, 0)}</td>
+        <td style="text-align:right;">${formatNum(share, 1)}%</td>
+      </tr>
+    `;
+  }).join("");
 }
 
 function updateECMSelectionInfo(){
   const selected = getSelectedECMs();
-  const total = getAvailableECMs().length;
+  const total = getAvailableComponents().length;
+  const resolved = getEffectiveSelectedECMs(selected)[0] || null;
   if (!ecmSelectionInfo) return;
-  ecmSelectionInfo.textContent = `${selected.length} of ${total} selected`;
+  if (!selected.length){
+    ecmSelectionInfo.textContent = `0 of ${total} selected`;
+    return;
+  }
+  ecmSelectionInfo.textContent = resolved
+    ? `${selected.length} of ${total} selected -> ${formatECMLabel(resolved)}`
+    : `${selected.length} of ${total} selected (no combined scenario)`;
+}
+
+function updateBaselineToggleLabel(){
+  if (!compareBaselineLabel) return;
+  compareBaselineLabel.textContent = `Compare with baseline (${baselineKey})`;
 }
 
 // ---------- load & normalize ----------
@@ -982,9 +1024,12 @@ async function loadData(){
   const res = await fetch("Dynamic_SvB.json", { cache: "no-store" });
   if (!res.ok) throw new Error("Could not load Dynamic_SvB.json. Make sure you run a local server (python -m http.server).");
   const raw = await res.json();
+  const rawKeys = Object.keys(raw || {});
+  baselineKey = rawKeys.find(k => isBaselineECM(k)) || rawKeys[0] || "SvB_Base";
+  updateBaselineToggleLabel();
 
   const out = {};
-  for (const ecm of Object.keys(raw)){
+  for (const ecm of rawKeys){
     out[ecm] = {};
     const list = raw[ecm] || [];
     for (const b of list){
@@ -1032,19 +1077,22 @@ async function loadData(){
   data = out;
 
   const ecms = getAvailableECMs();
-  const nBld = ecms.length ? Object.keys(data[ecms[0]] || {}).length : 0;
-  statusLine.textContent = `Loaded ${ecms.length} ECMs (excluding Base variants). Example buildings in first ECM: ${nBld}.`;
+  const components = getAvailableComponents();
+  const nScenarios = rawKeys.length;
+  const nBld = Object.keys(data[baselineKey] || data[ecms[0]] || {}).length;
+  statusLine.textContent = `Loaded ${nScenarios} total outputs (${ecms.length} non-baseline combinations + baseline) and ${components.length} ECM components. Buildings in baseline: ${nBld}.`;
 }
 
 // ---------- UI init ----------
 function init(){
-  const ecms = getAvailableECMs();
-  if (!ecms.length){
-    statusLine.textContent = "No non-baseline ECMs found in Dynamic_SvB.json.";
+  const components = getAvailableComponents();
+  const allScenarios = Object.keys(data);
+  if (!allScenarios.length){
+    statusLine.textContent = "No scenarios found in Dynamic_SvB.json.";
     return;
   }
 
-  ecmCheckboxList.innerHTML = ecms.map((e) => `
+  ecmCheckboxList.innerHTML = components.length ? components.map((e) => `
     <label class="checkbox-item" title="${getECMTooltip(e)}">
       <input class="checkbox-input" type="checkbox" name="ecmChoice" value="${e}" />
       <span class="checkbox-card">
@@ -1057,7 +1105,7 @@ function init(){
         <span class="checkbox-mark" aria-hidden="true"></span>
       </span>
     </label>
-  `).join("");
+  `).join("") : `<div class="infoValue">No ECM components available.</div>`;
 
   updateECMSelectionInfo();
   updateBuildingOptions();
@@ -1089,24 +1137,25 @@ function handleECMSelectionChange(event){
 function updateBuildingOptions(){
   const selected = getSelectedECMs();
   const effective = getEffectiveSelectedECMs(selected);
-  const buildings = effective.length
-    ? effective
-        .map(ecm => Object.keys(data[ecm] || {}))
-        .reduce((common, ids) => common.filter(id => ids.includes(id)))
-    : Object.keys(data[BASELINE_KEY] || {});
+  const buildingGroups = selected.length
+    ? (effective.length ? effective.map(ecm => Object.keys(data[ecm] || {})) : [])
+    : [Object.keys(data[baselineKey] || {})];
+  const primary = effective[0] || baselineKey;
+  const buildings = buildingGroups.reduce((common, ids, idx) => (
+    idx === 0 ? [...ids] : common.filter(id => ids.includes(id))
+  ), []).sort((a, b) => {
+    const labelA = String(safeGet(data, `${primary}.${a}.meta.address`, a));
+    const labelB = String(safeGet(data, `${primary}.${b}.meta.address`, b));
+    return labelA.localeCompare(labelB);
+  });
   const previousValue = bldSelect.value;
 
   bldSelect.innerHTML = buildings.map(id => {
-
-    const primary = effective[0] || BASELINE_KEY;
-    const address = data[primary][id].meta.address || id;
-
+    const address = safeGet(data, `${primary}.${id}.meta.address`, id) || id;
     return `<option value="${id}">${address}</option>`;
-
   }).join("");
 
   bldSelect.value = buildings.includes(previousValue) ? previousValue : (buildings[0] || "");
-
 }
 
 // ---------- render ----------
@@ -1114,19 +1163,27 @@ function render(){
   const selectedECMs = getSelectedECMs();
   const effectiveECMs = getEffectiveSelectedECMs(selectedECMs);
   const isBaseOnlyMode = selectedECMs.length === 0;
-  const ecm = isBaseOnlyMode ? BASELINE_KEY : effectiveECMs[0];
+  const ecm = isBaseOnlyMode ? baselineKey : effectiveECMs[0];
   const bld = bldSelect.value;
-  const showDelta = compareBaseline.checked && !isBaseOnlyMode && ecm !== BASELINE_KEY;
+  const showDelta = compareBaseline.checked && !isBaseOnlyMode && ecm !== baselineKey;
   const buildingInfo = document.getElementById("buildingInfo");
 
   if (!ecm || !bld){
     pushSelectionTo3D({ type: "svb:selected-building", buildingId: null });
-    buildingInfo.innerHTML = `<div class="infoValue">No matching building is available for the selected ECMs.</div>`;
+    const hasInvalidCombination = !isBaseOnlyMode && !ecm;
+    buildingInfo.innerHTML = hasInvalidCombination
+      ? `<div class="infoValue">No combined scenario exists for the selected ECM components.</div>`
+      : `<div class="infoValue">No matching building is available for the selected ECM selection.</div>`;
     kpiRow.innerHTML = "";
     resultsTable.innerHTML = "";
+    if (energyClassShareBody){
+      energyClassShareBody.innerHTML = "";
+    }
     Plotly.purge("chartEnergy");
     Plotly.purge("chartCO2");
-    statusLine.textContent = "Select at least one ECM and one building to view results.";
+    statusLine.textContent = hasInvalidCombination
+      ? "Selected components do not match a scenario key in Dynamic_SvB.json."
+      : "Select at least one ECM component and one building to view results.";
     return;
   }
 
@@ -1136,17 +1193,17 @@ function render(){
     buildingInfo.innerHTML = `<div class="infoValue">No results found for the selected ECM and building.</div>`;
     kpiRow.innerHTML = "";
     resultsTable.innerHTML = "";
+    if (energyClassShareBody){
+      energyClassShareBody.innerHTML = "";
+    }
     Plotly.purge("chartEnergy");
     Plotly.purge("chartCO2");
     return;
   }
 
-  const comboApplied = selectedECMs.length > 1 && effectiveECMs.length === 1 && !selectedECMs.includes(effectiveECMs[0]);
   statusLine.textContent = isBaseOnlyMode
-    ? "No ECM selected. Showing baseline values only."
-    : comboApplied
-      ? `${selectedECMs.length} ECMs selected. Showing combined ${formatECMLabel(effectiveECMs[0])} scenario.`
-      : `${selectedECMs.length} ECM${selectedECMs.length === 1 ? "" : "s"} selected. Primary details shown for ${ecm}.`;
+    ? `No ECM selected. Showing ${formatECMLabel(baselineKey)} values only.`
+    : `${selectedECMs.length} ECM component${selectedECMs.length === 1 ? "" : "s"} selected. Showing scenario: ${formatECMLabel(ecm)} (${ecm}).`;
   pushSelectionTo3D({
     type: "svb:selected-building",
     buildingId: bld,
@@ -1179,21 +1236,34 @@ buildingInfo.innerHTML = `
   </div>
 `;
   renderEnergyBadge(cur.meta.declaration);
-  const base = safeGet(data, `${BASELINE_KEY}.${bld}`, null);
+  const base = safeGet(data, `${baselineKey}.${bld}`, null);
+  const heatRecoverySaved = base
+    ? Number(cur.annual.heat_recovery ?? 0) - Number(base.annual.heat_recovery ?? 0)
+    : Number(cur.annual.heat_recovery ?? 0);
+  if (!isBaseOnlyMode && base && annualEquals(cur.annual, base.annual)){
+    statusLine.textContent += " This scenario is identical to baseline for this building in Dynamic_SvB.json.";
+  }
 
   // KPI definition using your real available metrics
   const kpis = [
     { key: "total_heat",   label: "Total Heat Demand", digits: 2, unit:"" },
     { key: "space_heat",   label: "Space Heating",     digits: 2, unit:"" },
     { key: "dhw",          label: "DHW",              digits: 4, unit:"" },
+    { key: "heat_recovery",label: "HeatRecovery Saved",digits: 2, unit:"", savedMetric: true },
     { key: "onsite_gen",   label: "OnSiteGen",        digits: 2, unit:"" },
   ];
 
   kpiRow.innerHTML = kpis.map(k => {
-    const v = cur.annual[k.key];
+    const v = k.savedMetric ? heatRecoverySaved : cur.annual[k.key];
     let deltaText = "";
     let cls = "";
-    if (showDelta && base){
+    if (k.savedMetric){
+      if (showDelta && base){
+        const sign = heatRecoverySaved > 0 ? "+" : "";
+        deltaText = `${sign}${formatNum(heatRecoverySaved,1)} saved vs baseline`;
+        cls = heatRecoverySaved >= 0 ? "good" : "bad";
+      }
+    } else if (showDelta && base){
       const p = percentDelta(v, base.annual[k.key]);
       if (p !== null){
         const sign = p > 0 ? "+" : "";
@@ -1214,14 +1284,19 @@ buildingInfo.innerHTML = `
   const rows = [
     ["Total Heat Demand", cur.annual.total_heat, base?.annual.total_heat],
     ["Space Heating", cur.annual.space_heat, base?.annual.space_heat],
+    ["DHW", cur.annual.dhw, base?.annual.dhw],
+    ["OnSiteGen", cur.annual.onsite_gen, base?.annual.onsite_gen],
+    ["SurplusElec", cur.annual.surplus_elec, base?.annual.surplus_elec],
     ["WindowLoss", cur.annual.window_loss, base?.annual.window_loss],
     ["WallLoss", cur.annual.wall_loss, base?.annual.wall_loss],
-    ["HeatRecovery", cur.annual.heat_recovery, base?.annual.heat_recovery],
+    ["HeatRecovery Saved", heatRecoverySaved, 0, true],
   ];
 
-  resultsTable.innerHTML = rows.map(([name, v, bv]) => {
+  resultsTable.innerHTML = rows.map(([name, v, bv, isSavedMetric]) => {
     const baseVal = bv === null || bv === undefined ? "—" : formatNum(bv, name==="DHW" ? 4 : 2);
-    const deltaHtml = deltaCell(v, bv);
+    const deltaHtml = isSavedMetric
+      ? "—"
+      : deltaCell(v, bv);
     return `
       <tr>
         <td>${name}</td>
@@ -1232,23 +1307,14 @@ buildingInfo.innerHTML = `
     `;
   }).join("");
 
-  // Charts (professional, baseline overlay)
+  renderEnergyClassDistribution(ecm);
+
+  // Charts
   drawEnergyChart(effectiveECMs, bld);
   drawLossesChart(effectiveECMs, bld);
 }
 function renderEnergyBadge(letter){
-
-  const colors = {
-    A:"#1db954",
-    B:"#3ddc97",
-    C:"#b7e075",
-    D:"#ffd166",
-    E:"#ff9f1c",
-    F:"#ff6b6b",
-    G:"#d62828"
-  };
-
-  const color = colors[letter] || "#888";
+  const color = ENERGY_CLASS_COLORS[normalizeEnergyDeclaration(letter)] || ENERGY_CLASS_COLORS.Unknown;
 
   document.getElementById("energyBadge").innerHTML = `
     <span style="
@@ -1278,205 +1344,105 @@ function deltaCell(v, b){
   return `<span class="delta ${cls}">${sign}${formatNum(p,1)}%</span>`;
 }
 
-// Chart 1: Energy components comparison (Selected vs Baseline)
+function annualEquals(a, b){
+  if (!a || !b) return false;
+  const keys = ["total_heat", "space_heat", "dhw", "onsite_gen", "surplus_elec", "window_loss", "wall_loss", "heat_recovery"];
+  return keys.every((k) => Math.abs(Number(a[k] ?? 0) - Number(b[k] ?? 0)) < 1e-9);
+}
+
+// Chart 1: Space-heating demand by selected ECM scenarios
 function drawEnergyChart(ecms, bld){
-  const metricLabel = "Post-retrofit thermal energy demand intensity";
-  const metricAxisLabel = "TEDI";
-  const metricUnit = "kWh/m2.y";
-  const componentOrder = ["SvB_Attic", "SvB_Envelope", "SvB_Window"];
-  const componentPatternMap = {
-    SvB_Attic: "/",
-    SvB_Envelope: "\\",
-    SvB_Window: "x"
-  };
-  function getScenarioComponentKeys(ecmKey){
-    const k = String(ecmKey || "").toLowerCase();
-    const parts = [];
-    if (k.includes("attic")) parts.push("SvB_Attic");
-    if (k.includes("envelope")) parts.push("SvB_Envelope");
-    if (k.includes("window")) parts.push("SvB_Window");
-    return parts;
-  }
-
-  function getComponentShareMap(ecmKey, baselineValue){
-    const components = getScenarioComponentKeys(ecmKey);
-    if (!components.length || !Number.isFinite(baselineValue) || baselineValue <= 0){
-      return {};
-    }
-
-    const reductionByComponent = {};
-    let totalReduction = 0;
-    for (const componentKey of components){
-      const compValue = Number(data[componentKey]?.[bld]?.annual?.space_heat ?? NaN);
-      const reduction = Number.isFinite(compValue) ? Math.max(baselineValue - compValue, 0) : 0;
-      reductionByComponent[componentKey] = reduction;
-      totalReduction += reduction;
-    }
-
-    const shares = {};
-    if (totalReduction > 0){
-      for (const componentKey of components){
-        shares[componentKey] = reductionByComponent[componentKey] / totalReduction;
-      }
-    } else {
-      const equalShare = 1 / components.length;
-      for (const componentKey of components){
-        shares[componentKey] = equalShare;
-      }
-    }
-    return shares;
-  }
-
   const includeBase = compareBaseline.checked || ecms.length === 0;
   const scenarioKeys = [];
 
-  if (includeBase && data[BASELINE_KEY]?.[bld]){
-    scenarioKeys.push(BASELINE_KEY);
+  if (includeBase && data[baselineKey]?.[bld]){
+    scenarioKeys.push(baselineKey);
   }
 
   for (const ecm of ecms){
-    if (ecm === BASELINE_KEY) continue;
+    if (isBaselineECM(ecm)) continue;
     if (!data[ecm]?.[bld]) continue;
     if (!scenarioKeys.includes(ecm)){
       scenarioKeys.push(ecm);
     }
   }
 
-  if (!scenarioKeys.length) return;
-
-  const traces = [];
-  const hasBaseline = scenarioKeys.includes(BASELINE_KEY);
-  const baselineForShare = Number(data[BASELINE_KEY]?.[bld]?.annual?.space_heat ?? NaN);
-  const canShowReductionShare = hasBaseline && Number.isFinite(baselineForShare) && baselineForShare > 0;
-
-  if (hasBaseline){
-    const baselineValue = Number(data[BASELINE_KEY]?.[bld]?.annual?.space_heat ?? 0);
-    traces.push({
-      x: [formatECMLabel(BASELINE_KEY)],
-      y: [Number.isFinite(baselineValue) ? baselineValue : 0],
-      type: "bar",
-      name: formatECMLabel(BASELINE_KEY),
-      marker: {
-        color: getECMColor(BASELINE_KEY, 0.38),
-        line: { color: getECMColor(BASELINE_KEY, 0.82), width: 1.1 },
-        pattern: {
-          shape: "/",
-          fgcolor: getECMColor(BASELINE_KEY, 0.82),
-          bgcolor: getECMColor(BASELINE_KEY, 0.38),
-          solidity: 0.25
-        }
-      },
-      hovertemplate: `%{x}<br>${metricLabel}: %{y:.2f} ${metricUnit}<extra></extra>`,
-      showlegend: false
-    });
+  if (!scenarioKeys.length){
+    Plotly.purge("chartEnergy");
+    return;
   }
 
-  const selectedKeys = scenarioKeys.filter(ecm => ecm !== BASELINE_KEY);
-  if (selectedKeys.length){
-    const selectedLabels = selectedKeys.map(formatECMLabel);
-    const selectedValues = selectedKeys.map(ecm => {
-      const raw = Number(data[ecm]?.[bld]?.annual?.space_heat ?? 0);
-      return Number.isFinite(raw) ? raw : 0;
-    });
+  const x = scenarioKeys.map(formatECMLabel);
+  const y = scenarioKeys.map((ecm) => {
+    const raw = Number(data[ecm]?.[bld]?.annual?.space_heat ?? 0);
+    return Number.isFinite(raw) ? raw : 0;
+  });
 
-    traces.push({
-      x: selectedLabels,
-      y: selectedValues,
-      type: "bar",
-      name: "Consumption",
-      marker: {
-        color: selectedKeys.map(ecm => getECMColor(ecm, 0.48)),
-        line: {
-          color: selectedKeys.map(ecm => getECMColor(ecm, 0.95)),
-          width: 1.05
-        }
-      },
-      hovertemplate: `%{x}<br>${metricLabel}: %{y:.2f} ${metricUnit}<extra></extra>`,
-      showlegend: true
-    });
-
-    if (canShowReductionShare){
-      // Each top segment uses real reduction values so:
-      // consumption (selected space heat) + reduction = baseline.
-      const reductionAmounts = selectedValues.map(v => Math.max(baselineForShare - v, 0));
-      const maxBarValue = Math.max(baselineForShare, ...selectedValues, 0);
-      const capGap = Math.max(maxBarValue * 0.06, 0.45);
-      const cumulativeCaps = selectedValues.map(v => v + capGap);
-      const shareMaps = selectedKeys.map(ecm => getComponentShareMap(ecm, baselineForShare));
-
-      for (const componentKey of componentOrder){
-        const segHeights = [];
-        const segBases = [];
-        const segShares = [];
-        for (let i = 0; i < selectedKeys.length; i += 1){
-          const share = shareMaps[i][componentKey] ?? 0;
-          const segHeight = reductionAmounts[i] * share;
-          segHeights.push(segHeight);
-          segBases.push(cumulativeCaps[i]);
-          segShares.push(share);
-          cumulativeCaps[i] += segHeight;
-        }
-
-        if (segHeights.some(v => v > 0)){
-          traces.push({
-            x: selectedLabels,
-            y: segHeights,
-            base: segBases,
-            type: "bar",
-            name: `${formatECMLabel(componentKey)}`,
-            marker: {
-              color: getECMColor(componentKey, 0.96),
-              line: { color: getECMColor(componentKey, 1), width: 1.25 },
-              pattern: {
-                shape: componentPatternMap[componentKey] || "/",
-                fgcolor: getECMColor(componentKey, 1),
-                bgcolor: getECMColor(componentKey, 0.88),
-                solidity: 0.3
-              }
-            },
-            customdata: segShares,
-            hovertemplate: `%{x}<br>${formatECMLabel(componentKey)} share: %{customdata:.1%}<extra></extra>`,
-            showlegend: true
-          });
-        }
+  const trace = {
+    x,
+    y,
+    customdata: scenarioKeys,
+    type: "bar",
+    name: "SpaceHeating",
+    marker: {
+      color: scenarioKeys.map(ecm => getECMColor(ecm, 0.5)),
+      line: {
+        color: scenarioKeys.map(ecm => getECMColor(ecm, 0.95)),
+        width: 1.1
       }
-    }
-  }
-
-  const layout = {
-    title: { text:`${metricLabel} by ECM`, font:{ size: 14, color:"#e8efff" } },
-    paper_bgcolor: "rgba(0,0,0,0)",
-    plot_bgcolor: "rgba(0,0,0,0)",
-    margin: { l: 60, r: 20, t: 68, b: 60 },
-    xaxis: { gridcolor:"rgba(255,255,255,.08)", color:"#e8efff" },
-    yaxis: { title:`${metricAxisLabel} (${metricUnit})`, gridcolor:"rgba(255,255,255,.08)", color:"#e8efff" },
-    barmode: "overlay",
-    showlegend: true,
-    legend: { orientation:"h", y:-0.24, font:{ color:"#e8efff"} }
+    },
+    hovertemplate: "%{x}<br>SpaceHeating: %{y:.2f}<br>Key: %{customdata}<extra></extra>"
   };
 
-  Plotly.newPlot("chartEnergy", traces, layout, { responsive:true, displaylogo:false });
+  const baselineValue = Number(data[baselineKey]?.[bld]?.annual?.space_heat ?? NaN);
+  const shapes = Number.isFinite(baselineValue) ? [{
+    type: "line",
+    xref: "paper",
+    x0: 0,
+    x1: 1,
+    yref: "y",
+    y0: baselineValue,
+    y1: baselineValue,
+    line: {
+      color: getECMColor(baselineKey, 0.9),
+      width: 1.2,
+      dash: "dot"
+    }
+  }] : [];
+
+  const layout = {
+    title: { text:"Space Heating By Selected ECM", font:{ size: 14, color:"#e8efff" } },
+    paper_bgcolor: "rgba(0,0,0,0)",
+    plot_bgcolor: "rgba(0,0,0,0)",
+    margin: { l: 60, r: 20, t: 44, b: 72 },
+    xaxis: { gridcolor:"rgba(255,255,255,.08)", color:"#e8efff", tickangle: -20 },
+    yaxis: { title:"SpaceHeating", gridcolor:"rgba(255,255,255,.08)", color:"#e8efff" },
+    showlegend: false,
+    shapes
+  };
+
+  Plotly.newPlot("chartEnergy", [trace], layout, { responsive:true, displaylogo:false });
 }
 
 // Chart 2: Losses & recovery breakdown
 function drawLossesChart(ecms, bld){
   const labels = ["WindowLoss","WallLoss","HeatRecovery"];
   const traces = [];
-  const base = data[BASELINE_KEY]?.[bld];
+  const base = data[baselineKey]?.[bld];
   const includeBase = compareBaseline.checked || ecms.length === 0;
   if (includeBase && base){
     traces.push({
       x: labels,
       y: [base.annual.window_loss, base.annual.wall_loss, base.annual.heat_recovery],
       type:"bar",
-      name: formatECMLabel(BASELINE_KEY),
+      name: formatECMLabel(baselineKey),
       marker: {
-        color: getECMColor(BASELINE_KEY, 0.38),
-        line: { color: getECMColor(BASELINE_KEY, 0.82), width: 1.1 },
+        color: getECMColor(baselineKey, 0.38),
+        line: { color: getECMColor(baselineKey, 0.82), width: 1.1 },
         pattern: {
           shape: "/",
-          fgcolor: getECMColor(BASELINE_KEY, 0.82),
-          bgcolor: getECMColor(BASELINE_KEY, 0.38),
+          fgcolor: getECMColor(baselineKey, 0.82),
+          bgcolor: getECMColor(baselineKey, 0.38),
           solidity: 0.25
         }
       }
@@ -1484,7 +1450,7 @@ function drawLossesChart(ecms, bld){
   }
 
   const selectedTraces = ecms
-    .filter(ecm => ecm !== BASELINE_KEY)
+    .filter(ecm => ecm !== baselineKey)
     .map(ecm => {
       const cur = data[ecm]?.[bld];
       if (!cur) return null;
@@ -1520,10 +1486,16 @@ function drawLossesChart(ecms, bld){
 
 // CSV export
 function downloadCSV(){
-  const ecm = getPrimaryECM() || BASELINE_KEY;
+  const selectedComponents = getSelectedECMs();
+  const resolvedScenario = getPrimaryECM();
+  if (selectedComponents.length && !resolvedScenario){
+    statusLine.textContent = "Cannot export CSV: selected ECM components do not match a scenario.";
+    return;
+  }
+  const ecm = resolvedScenario || baselineKey;
   const bld = bldSelect.value;
   const cur = data?.[ecm]?.[bld];
-  const base = data?.[BASELINE_KEY]?.[bld];
+  const base = data?.[baselineKey]?.[bld];
 
   if (!cur) return;
 

@@ -1,5 +1,5 @@
 ---
-title: "Dynamic vs Static Heat-Loss Saving Comparison"
+title: "Dynamic vs Static Component Saving Comparison"
 format: html
 execute:
   echo: false
@@ -9,11 +9,14 @@ execute:
 
 ## Purpose
 
-This report compares **heat-loss saving** between `Dynamic_SvB.json` and `Static_SvB.json`.
+This report compares **component-level saving** between dynamic and static SvB outputs.
 
-- Dynamic saving is computed per building as:  
-  `Baseline (WindowLoss + WallLoss) - Scenario (WindowLoss + WallLoss)`
-- Static saving is mapped from static measures to ECM components and compared on the same building UUIDs.
+- Dynamic savings are computed per building as:
+  - Facade saving = `Base WallLoss - Scenario WallLoss`
+  - Window saving = `Base WindowLoss - Scenario WindowLoss`
+  - Heat-recovery (HP) saving = `Scenario HeatRecovery - Base HeatRecovery` (opposite sign)
+  - Roof saving = `Base RoofMetric - Scenario RoofMetric`
+- Static saving is mapped from static measures to ECM components (`Roof`, `Facade`, `Window`, `HeatRecovery`) and compared on the same building UUIDs.
 
 ## Load And Prepare Data
 
@@ -22,6 +25,12 @@ import json
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from pathlib import Path
+
+DYNAMIC_FILL = "#2D6A9F"
+DYNAMIC_EDGE = "#1E4F78"
+STATIC_FILL = "#C06C84"
+STATIC_EDGE = "#8E4D63"
 
 
 def to_num(value):
@@ -33,93 +42,186 @@ def to_num(value):
         return np.nan
 
 
-with open("Dynamic_SvB.json", "r", encoding="utf-8") as f:
-    dynamic_raw = json.load(f)
+def first_numeric(record, *keys):
+    for k in keys:
+        if k in record:
+            v = to_num(record.get(k))
+            if pd.notna(v):
+                return v
+    return np.nan
 
-with open("Static_SvB.json", "r", encoding="utf-8") as f:
-    static_raw = json.load(f)
+
+def load_json_with_fallback(*candidate_names):
+    for name in candidate_names:
+        p = Path(name)
+        if p.exists():
+            with p.open("r", encoding="utf-8") as f:
+                return json.load(f), name
+    raise FileNotFoundError(f"None of these files were found: {candidate_names}")
+
+
+def finite_xy(x, y):
+    x_arr = np.asarray(x, dtype=float)
+    y_arr = np.asarray(y, dtype=float)
+    mask = np.isfinite(x_arr) & np.isfinite(y_arr)
+    return x_arr[mask], y_arr[mask]
+
+
+def r2_score_safe(y_true, y_pred):
+    y_true = np.asarray(y_true, dtype=float)
+    y_pred = np.asarray(y_pred, dtype=float)
+    if len(y_true) < 2:
+        return np.nan
+    ss_tot = np.sum((y_true - np.mean(y_true)) ** 2)
+    if ss_tot <= 0:
+        return np.nan
+    ss_res = np.sum((y_true - y_pred) ** 2)
+    return 1 - ss_res / ss_tot
+
+
+def safe_polyfit(x, y, degree):
+    x_fit, y_fit = finite_xy(x, y)
+    if len(x_fit) < (degree + 1):
+        return None, x_fit, y_fit
+    # Avoid unstable / singular fitting for near-constant X.
+    if np.unique(np.round(x_fit, 12)).size < 2:
+        return None, x_fit, y_fit
+    try:
+        coef = np.polyfit(x_fit, y_fit, degree)
+    except (np.linalg.LinAlgError, ValueError, FloatingPointError):
+        return None, x_fit, y_fit
+    pred = np.polyval(coef, x_fit)
+    return {"coef": coef, "r2": r2_score_safe(y_fit, pred)}, x_fit, y_fit
+
+
+dynamic_raw, dynamic_path = load_json_with_fallback("dynamic_svb.json", "Dynamic_SvB.json")
+static_raw, static_path = load_json_with_fallback("static_svb.json", "Static_SvB.json")
 
 # ---------- Dynamic: scenario-wise records ----------
 dyn_rows = []
 for scenario, records in dynamic_raw.items():
     for r in records:
-        uuid = r.get("ID")
+        uuid = str(r.get("ID") or r.get("uuid") or "").strip()
         if not uuid:
             continue
+        building_name = str(
+            r.get("Address")
+            or r.get("Building Name")
+            or r.get("BuildingName")
+            or uuid
+        ).strip()
+        declaration = str(
+            r.get("Declaration")
+            or r.get("declaration")
+            or r.get("energy_class")
+            or "Unknown"
+        ).strip()
         window_loss = to_num(r.get("WindowLoss"))
         wall_loss = to_num(r.get("WallLoss"))
+        heat_recovery = to_num(r.get("HeatRecovery"))
+        space_heating = to_num(r.get("SpaceHeating"))
+        ep_area = to_num(r.get("EP_Area"))
+        # Roof is not explicit in many dynamic outputs. If missing, use SpaceHeating as roof-related proxy.
+        roof_metric = first_numeric(r, "RoofLoss", "Roof", "roof", "RoofHeatLoss")
+        if pd.isna(roof_metric):
+            roof_metric = space_heating
         total_loss = np.nansum([window_loss, wall_loss])
         dyn_rows.append(
             {
                 "uuid": uuid,
+                "building_name": building_name,
                 "scenario": scenario,
+                "declaration": declaration,
                 "window_loss": window_loss,
                 "wall_loss": wall_loss,
+                "heat_recovery": heat_recovery,
+                "space_heating": space_heating,
+                "ep_area": ep_area,
+                "roof_metric": roof_metric,
                 "total_loss": total_loss,
             }
         )
 
 dynamic_df = pd.DataFrame(dyn_rows)
+if dynamic_df.empty:
+    raise ValueError(f"No valid dynamic records found in {dynamic_path}")
+
+baseline_key = "SvB_Base" if "SvB_Base" in dynamic_raw else None
+if baseline_key is None:
+    base_like = [k for k in dynamic_raw.keys() if "base" in str(k).lower()]
+    if not base_like:
+        raise ValueError("Could not find baseline scenario key in dynamic JSON (expected SvB_Base or a key containing 'base').")
+    baseline_key = base_like[0]
 
 dynamic_baseline = (
-    dynamic_df.loc[dynamic_df["scenario"] == "SvB_Base", ["uuid", "window_loss", "wall_loss", "total_loss"]]
+    dynamic_df.loc[
+        dynamic_df["scenario"] == baseline_key,
+        ["uuid", "building_name", "declaration", "window_loss", "wall_loss", "heat_recovery", "space_heating", "ep_area", "roof_metric", "total_loss"],
+    ]
     .rename(
         columns={
+            "building_name": "base_building_name",
+            "declaration": "base_declaration",
             "window_loss": "base_window_loss",
             "wall_loss": "base_wall_loss",
+            "heat_recovery": "base_heat_recovery",
+            "space_heating": "base_space_heating",
+            "ep_area": "base_ep_area",
+            "roof_metric": "base_roof_metric",
             "total_loss": "base_total_loss",
         }
     )
     .drop_duplicates(subset=["uuid"])
 )
 
-dynamic_cmp = dynamic_df.loc[dynamic_df["scenario"] != "SvB_Base"].merge(dynamic_baseline, on="uuid", how="inner")
-
-# Dynamic saving is explicitly computed as (Base - Scenario) per loss channel.
-dynamic_cmp["delta_window_loss"] = dynamic_cmp["base_window_loss"] - dynamic_cmp["window_loss"]
-dynamic_cmp["delta_wall_loss"] = dynamic_cmp["base_wall_loss"] - dynamic_cmp["wall_loss"]
-dynamic_cmp["delta_total_loss"] = dynamic_cmp["delta_window_loss"] + dynamic_cmp["delta_wall_loss"]
-
-# Keep compatibility aliases used in downstream charts/tables.
-dynamic_cmp["window_saving"] = dynamic_cmp["delta_window_loss"]
-dynamic_cmp["wall_saving"] = dynamic_cmp["delta_wall_loss"]
-dynamic_cmp["total_saving"] = dynamic_cmp["delta_total_loss"]
-dynamic_cmp["total_saving_pct"] = np.where(
-    dynamic_cmp["base_total_loss"] > 0,
-    100 * dynamic_cmp["delta_total_loss"] / dynamic_cmp["base_total_loss"],
-    np.nan,
-)
+dynamic_cmp = dynamic_df.loc[dynamic_df["scenario"] != baseline_key].merge(dynamic_baseline, on="uuid", how="inner")
+dynamic_cmp["building_name"] = dynamic_cmp["building_name"].fillna(dynamic_cmp["base_building_name"])
+dynamic_cmp["facade_saving"] = dynamic_cmp["base_wall_loss"] - dynamic_cmp["wall_loss"]
+dynamic_cmp["window_saving"] = dynamic_cmp["base_window_loss"] - dynamic_cmp["window_loss"]
+dynamic_cmp["hr_saving"] = dynamic_cmp["heat_recovery"] - dynamic_cmp["base_heat_recovery"]
+dynamic_cmp["roof_saving"] = dynamic_cmp["base_roof_metric"] - dynamic_cmp["roof_metric"]
 
 # ---------- Static: map columns to ECM components ----------
 static_df = pd.DataFrame(static_raw)
+if static_df.empty:
+    raise ValueError(f"No rows found in {static_path}")
 
-# You can switch attic/facade assumption by changing these two strings.
+uuid_col = next((c for c in ["UUID", "uuid", "ID"] if c in static_df.columns), None)
+if not uuid_col:
+    raise KeyError("Static JSON is missing a UUID column (expected one of: UUID, uuid, ID).")
+
 STATIC_COL_MAP = {
-    "attic": "Wind Insulation 20 cm new insulation",
-    "envelope": "Facade insulation 10 cm new insulation",
+    "roof": "Wind Insulation 20 cm new insulation",
     "window": "Third window",
+    "facade": "Facade insulation 10 cm new insulation",
+    "heatrecovery": "Installation of FTX ventilation Residential",
 }
+missing_static_cols = [col for col in STATIC_COL_MAP.values() if col not in static_df.columns]
+if missing_static_cols:
+    raise KeyError(f"Static JSON is missing required comparison columns: {missing_static_cols}")
 
 static_components = pd.DataFrame(
     {
-        "uuid": static_df["UUID"],
-        "attic": static_df[STATIC_COL_MAP["attic"]].map(to_num).abs(),
-        "envelope": static_df[STATIC_COL_MAP["envelope"]].map(to_num).abs(),
+        "uuid": static_df[uuid_col].astype(str).str.strip(),
+        "roof": static_df[STATIC_COL_MAP["roof"]].map(to_num).abs(),
+        "facade": static_df[STATIC_COL_MAP["facade"]].map(to_num).abs(),
         "window": static_df[STATIC_COL_MAP["window"]].map(to_num).abs(),
+        "heatrecovery": static_df[STATIC_COL_MAP["heatrecovery"]].map(to_num).abs(),
+        "floor_area": static_df["Floor Area"].map(to_num) if "Floor Area" in static_df.columns else np.nan,
     }
 ).drop_duplicates(subset=["uuid"])
 
 
 def scenario_to_components(scenario):
-    s = str(scenario).lower()
-    comps = []
-    if "attic" in s:
-        comps.append("attic")
-    if "envelope" in s:
-        comps.append("envelope")
-    if "window" in s:
-        comps.append("window")
-    return comps
+    token_map = {
+        "roof": "roof",
+        "facade": "facade",
+        "window": "window",
+        "heatrecovery": "heatrecovery",
+    }
+    parts = [p.strip().lower() for p in str(scenario).replace("SvB_", "").split("_") if p.strip()]
+    comps = [token_map[p] for p in parts if p in token_map]
+    return list(dict.fromkeys(comps))
 
 
 dynamic_cmp["components"] = dynamic_cmp["scenario"].map(scenario_to_components)
@@ -131,175 +233,724 @@ def static_combo_saving(row):
 
 
 dynamic_cmp["static_saving_est"] = dynamic_cmp.apply(static_combo_saving, axis=1)
-dynamic_cmp["dynamic_scenario_loss"] = dynamic_cmp["total_loss"]
-dynamic_cmp["static_scenario_loss_est"] = (dynamic_cmp["base_total_loss"] - dynamic_cmp["static_saving_est"]).clip(lower=0)
-dynamic_cmp["dynamic_saving_vs_base"] = dynamic_cmp["base_total_loss"] - dynamic_cmp["dynamic_scenario_loss"]
-dynamic_cmp["static_saving_vs_base"] = dynamic_cmp["base_total_loss"] - dynamic_cmp["static_scenario_loss_est"]
+
+DYNAMIC_COMPONENT_SAVING_MAP = {
+    "facade": "facade_saving",
+    "window": "window_saving",
+    "heatrecovery": "hr_saving",
+    "roof": "roof_saving",
+}
+
+
+def dynamic_combo_saving(row):
+    return np.nansum([row[DYNAMIC_COMPONENT_SAVING_MAP[c]] for c in row["components"] if c in DYNAMIC_COMPONENT_SAVING_MAP])
+
+
+dynamic_cmp["dynamic_saving_vs_base"] = dynamic_cmp.apply(dynamic_combo_saving, axis=1)
+dynamic_cmp["static_saving_vs_base"] = dynamic_cmp["static_saving_est"]
 dynamic_cmp["saving_gap_dynamic_minus_static"] = (
     dynamic_cmp["dynamic_saving_vs_base"] - dynamic_cmp["static_saving_vs_base"]
 )
+dynamic_cmp["building_area_m2"] = dynamic_cmp["base_ep_area"].combine_first(dynamic_cmp["floor_area"])
+dynamic_cmp["abs_dynamic_static_error"] = dynamic_cmp["saving_gap_dynamic_minus_static"].abs()
+dynamic_cmp["component_count"] = dynamic_cmp["components"].map(len)
 
-scenario_label = {
-    "SvB_Attic": "Roof insul.",
-    "SvB_Window": "Window insul.",
-    "SvB_Envelope": "Facade insul.",
-    "SvB_Attic_Window": "Roof + Window",
-    "SvB_Attic_Envelope": "Roof + Facade",
-    "SvB_Envelope_Window": "Facade + Window",
-    "SvB_Attic_Envelope_Window": "Roof + Facade + Window",
+component_label = {
+    "roof": "Roof",
+    "facade": "Facade",
+    "window": "Window",
+    "heatrecovery": "Heat recovery",
 }
 
-scenario_order = [
-    "SvB_Attic",
-    "SvB_Window",
-    "SvB_Envelope",
-    "SvB_Attic_Window",
-    "SvB_Attic_Envelope",
-    "SvB_Envelope_Window",
-    "SvB_Attic_Envelope_Window",
-]
+component_short = {
+    "roof": "R",
+    "facade": "F",
+    "window": "W",
+    "heatrecovery": "HR",
+}
 
-summary = (
+summary_full = (
     dynamic_cmp.groupby("scenario", as_index=False)
     .agg(
         buildings=("uuid", "nunique"),
-        mean_svb_base_heat_loss=("base_total_loss", "mean"),
-        dynamic_mean_scenario_loss=("dynamic_scenario_loss", "mean"),
-        static_mean_scenario_loss_est=("static_scenario_loss_est", "mean"),
-        dynamic_mean_window_saving=("delta_window_loss", "mean"),
-        dynamic_mean_wall_saving=("delta_wall_loss", "mean"),
+        dynamic_mean_facade_saving=("facade_saving", "mean"),
+        dynamic_mean_window_saving=("window_saving", "mean"),
+        dynamic_mean_hr_saving=("hr_saving", "mean"),
+        dynamic_mean_roof_saving=("roof_saving", "mean"),
         dynamic_mean_saving=("dynamic_saving_vs_base", "mean"),
-        dynamic_mean_saving_pct=("total_saving_pct", "mean"),
         static_mean_saving=("static_saving_vs_base", "mean"),
         mean_gap_dynamic_minus_static=("saving_gap_dynamic_minus_static", "mean"),
     )
 )
 
-summary["scenario"] = pd.Categorical(summary["scenario"], categories=scenario_order, ordered=True)
-summary = summary.sort_values("scenario").copy()
-summary["ECM scenario"] = summary["scenario"].map(scenario_label).fillna(summary["scenario"])
-summary = summary[
+summary_full["components"] = summary_full["scenario"].map(scenario_to_components)
+summary_full["ECM scenario"] = summary_full["components"].map(
+    lambda comps: " + ".join(component_label[c] for c in comps) if comps else "Unknown"
+)
+summary_full["component_count"] = summary_full["components"].map(len)
+summary_full = summary_full.sort_values(["component_count", "ECM scenario", "scenario"]).copy()
+summary = summary_full[
     [
         "ECM scenario",
         "buildings",
-        "mean_svb_base_heat_loss",
-        "dynamic_mean_scenario_loss",
-        "static_mean_scenario_loss_est",
+        "dynamic_mean_facade_saving",
         "dynamic_mean_window_saving",
-        "dynamic_mean_wall_saving",
+        "dynamic_mean_hr_saving",
+        "dynamic_mean_roof_saving",
         "dynamic_mean_saving",
-        "dynamic_mean_saving_pct",
         "static_mean_saving",
         "mean_gap_dynamic_minus_static",
     ]
 ]
 
-summary.round(2)
+display_cols = [
+    "ECM scenario",
+    "buildings",
+    "dynamic_mean_facade_saving",
+    "dynamic_mean_window_saving",
+    "dynamic_mean_hr_saving",
+    "dynamic_mean_roof_saving",
+    "dynamic_mean_saving",
+    "static_mean_saving",
+    "mean_gap_dynamic_minus_static",
+]
+
+
+def get_level_summary(level):
+    return (
+        summary_full.loc[summary_full["component_count"] == level, display_cols]
+        .sort_values("ECM scenario")
+        .reset_index(drop=True)
+    )
+
+
+def add_bar_labels(ax, bars, fmt="{:.1f}", fontsize=8, rotation=90):
+    y_min, y_max = ax.get_ylim()
+    y_span = (y_max - y_min) if (y_max - y_min) != 0 else 1.0
+    offset = 0.01 * y_span
+    for bar in bars:
+        h = bar.get_height()
+        if pd.isna(h):
+            continue
+        x = bar.get_x() + bar.get_width() / 2
+        if h >= 0:
+            y = h + offset
+            va = "bottom"
+        else:
+            y = h - offset
+            va = "top"
+        ax.text(
+            x,
+            y,
+            fmt.format(h),
+            ha="center",
+            va=va,
+            fontsize=fontsize,
+            rotation=rotation,
+            color="#1f2937",
+        )
+
+
+def plot_level_comparison(level_df, level_label):
+    if level_df.empty:
+        print(f"No scenarios found for {level_label}.")
+        return
+
+    x = np.arange(len(level_df))
+    bar_w = 0.38
+    fig_w = max(8, 1.0 * len(level_df) + 4)
+
+    plt.figure(figsize=(fig_w, 5))
+    dyn_bars = plt.bar(
+        x - bar_w / 2,
+        level_df["dynamic_mean_saving"],
+        width=bar_w,
+        color=DYNAMIC_FILL,
+        edgecolor=DYNAMIC_EDGE,
+        label=f"Dynamic saving vs {baseline_key}",
+    )
+    sta_bars = plt.bar(
+        x + bar_w / 2,
+        level_df["static_mean_saving"],
+        width=bar_w,
+        color=STATIC_FILL,
+        edgecolor=STATIC_EDGE,
+        label=f"Static saving vs {baseline_key} (mapped)",
+    )
+    ax = plt.gca()
+    ax.margins(y=0.20)
+    add_bar_labels(ax, dyn_bars, fmt="{:.1f}", fontsize=10, rotation=90)
+    add_bar_labels(ax, sta_bars, fmt="{:.1f}", fontsize=10, rotation=90)
+
+    plt.xticks(x, level_df["ECM scenario"], rotation=20, ha="right")
+    plt.ylabel("TEDI Savings(kWh/m2.y )")
+    plt.title(f"{level_label}: Dynamic vs Static Saving")
+    plt.grid(axis="y", linestyle="--", alpha=0.25)
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
+
+# keep summary prepared in memory (no table output)
+_ = summary
 ```
 
-## Mean Heat-Loss Saving Comparison
+## Energy-Class Percentage Circle Plot
 
 ```{python}
-plot_df = summary.copy()
-x = np.arange(len(plot_df))
-bar_w = 0.38
+ENERGY_CLASS_ORDER = ["A", "B", "C", "D", "E", "F", "G", "Unknown"]
+ENERGY_CLASS_COLOR = {
+    "A": "#00A000",
+    "B": "#50C800",
+    "C": "#AADC00",
+    "D": "#FFDC00",
+    "E": "#FF9600",
+    "F": "#FF5000",
+    "G": "#DC0000",
+    "Unknown": "#969696",
+}
 
-plt.figure(figsize=(12, 5))
-plt.bar(
-    x - bar_w / 2,
-    plot_df["dynamic_mean_saving"],
-    width=bar_w,
-    color="#4ea8de",
-    edgecolor="#77c6f5",
-    label="Dynamic saving vs SvB_Base",
+
+def normalize_energy_class(value):
+    txt = str(value or "").strip().upper()
+    return txt if txt in {"A", "B", "C", "D", "E", "F", "G"} else "Unknown"
+
+
+baseline_energy = dynamic_baseline[["uuid", "base_declaration"]].drop_duplicates(subset=["uuid"]).copy()
+baseline_energy["energy_class"] = baseline_energy["base_declaration"].map(normalize_energy_class)
+
+energy_dist = (
+    baseline_energy.groupby("energy_class", as_index=False)
+    .agg(buildings=("uuid", "nunique"))
 )
-plt.bar(
-    x + bar_w / 2,
-    plot_df["static_mean_saving"],
-    width=bar_w,
-    color="#f4a261",
-    edgecolor="#ffbf86",
-    label="Static saving vs SvB_Base (mapped)",
+energy_dist["energy_class"] = pd.Categorical(
+    energy_dist["energy_class"],
+    categories=ENERGY_CLASS_ORDER,
+    ordered=True,
+)
+energy_dist = (
+    energy_dist.sort_values("energy_class")
+    .assign(energy_class=lambda d: d["energy_class"].astype(str))
+    .set_index("energy_class")
+    .reindex(ENERGY_CLASS_ORDER, fill_value=0)
+    .reset_index()
+)
+total_buildings = int(energy_dist["buildings"].sum())
+energy_dist["share_pct"] = np.where(
+    total_buildings > 0,
+    (energy_dist["buildings"] / total_buildings) * 100,
+    0.0,
 )
 
-plt.xticks(x, plot_df["ECM scenario"], rotation=20, ha="right")
-plt.ylabel("Mean saving vs SvB_Base (WindowLoss + WallLoss)")
-plt.title("Dynamic vs Static Saving Relative to SvB_Base")
-plt.grid(axis="y", linestyle="--", alpha=0.25)
-plt.legend()
-plt.tight_layout()
-plt.show()
+display(
+    energy_dist.rename(
+        columns={
+            "energy_class": "Class",
+            "buildings": "Buildings",
+            "share_pct": "Share (%)",
+        }
+    ).round({"Share (%)": 1})
+)
+
+if total_buildings == 0:
+    print("No baseline buildings found for energy-class distribution.")
+else:
+    fig, ax = plt.subplots(figsize=(12.5, 4.8))
+    x = np.arange(len(energy_dist), dtype=float) * 1.35
+    y = np.zeros(len(energy_dist), dtype=float)
+
+    # Bubble area in points^2: proportional to class percentage.
+    bubble_sizes = np.maximum(energy_dist["share_pct"].to_numpy(), 0.15) * 520
+    bubble_colors = [ENERGY_CLASS_COLOR.get(c, "#969696") for c in energy_dist["energy_class"]]
+
+    ax.scatter(
+        x,
+        y,
+        s=bubble_sizes,
+        c=bubble_colors,
+        alpha=0.82,
+        edgecolor="white",
+        linewidth=1.8,
+    )
+
+    for xi, (_, row) in zip(x, energy_dist.iterrows()):
+        ax.text(
+            xi,
+            0.01,
+            f"{row['energy_class']}\n{row['share_pct']:.1f}%",
+            ha="center",
+            va="center",
+            fontsize=10,
+            color="#111827",
+            fontweight="bold",
+        )
+        ax.text(
+            xi,
+            -0.34,
+            f"n={int(row['buildings'])}",
+            ha="center",
+            va="center",
+            fontsize=9,
+            color="#374151",
+        )
+
+    ax.set_title(
+        f"Baseline Energy-Class Distribution (bubble size ∝ building share, n={total_buildings:,})",
+        fontsize=13,
+        pad=12,
+    )
+    ax.set_xlim(-0.9, x[-1] + 0.9)
+    ax.set_ylim(-0.55, 0.55)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    plt.tight_layout()
+    plt.show()
 ```
 
-## Building-Level Dynamic vs Static Comparison
+## Relation Between Static And Dynamic For Combined ECMs
 
 ```{python}
-plt.figure(figsize=(6.2, 6))
-plt.scatter(
-    dynamic_cmp["static_saving_vs_base"],
-    dynamic_cmp["dynamic_saving_vs_base"],
-    alpha=0.4,
-    s=26,
-    color="#7dd3fc",
-    edgecolor="#0369a1",
-    linewidth=0.35,
+combo_df = dynamic_cmp.loc[
+    dynamic_cmp["component_count"] >= 2,
+    ["uuid", "scenario", "component_count", "dynamic_saving_vs_base", "static_saving_vs_base"],
+].copy()
+combo_df = combo_df.replace([np.inf, -np.inf], np.nan).dropna(
+    subset=["dynamic_saving_vs_base", "static_saving_vs_base"]
 )
 
-low = np.nanmin([dynamic_cmp["static_saving_vs_base"].min(), dynamic_cmp["dynamic_saving_vs_base"].min()])
-high = np.nanmax([dynamic_cmp["static_saving_vs_base"].max(), dynamic_cmp["dynamic_saving_vs_base"].max()])
-plt.plot([low, high], [low, high], "--", color="#f97316", linewidth=1.2, label="1:1 line")
+if combo_df.empty:
+    print("No 2-ECM/3-ECM rows were found.")
+else:
+    # Linear and quadratic fits: Dynamic = f(Static)
+    x = combo_df["static_saving_vs_base"].to_numpy()
+    y = combo_df["dynamic_saving_vs_base"].to_numpy()
 
-plt.xlabel("Static saving vs SvB_Base")
-plt.ylabel("Dynamic saving vs SvB_Base")
-plt.title("Building-Level Saving Relative to SvB_Base")
-plt.grid(alpha=0.25)
-plt.legend()
-plt.tight_layout()
-plt.show()
+    lin_fit, x_fit, y_fit = safe_polyfit(x, y, degree=1)
+    quad_fit, _, _ = safe_polyfit(x, y, degree=2)
+
+    fit_rows = []
+    if lin_fit is None:
+        fit_rows.append(
+            {
+                "Model": "Linear",
+                "Equation (Dynamic vs Static)": "Not enough stable points",
+                "R²": np.nan,
+            }
+        )
+    else:
+        c = lin_fit["coef"]
+        fit_rows.append(
+            {
+                "Model": "Linear",
+                "Equation (Dynamic vs Static)": f"y = {c[0]:.4f}x + {c[1]:.4f}",
+                "R²": lin_fit["r2"],
+            }
+        )
+
+    if quad_fit is None:
+        fit_rows.append(
+            {
+                "Model": "Quadratic",
+                "Equation (Dynamic vs Static)": "Not enough stable points",
+                "R²": np.nan,
+            }
+        )
+    else:
+        c = quad_fit["coef"]
+        fit_rows.append(
+            {
+                "Model": "Quadratic",
+                "Equation (Dynamic vs Static)": f"y = {c[0]:.6f}x² + {c[1]:.4f}x + {c[2]:.4f}",
+                "R²": quad_fit["r2"],
+            }
+        )
+
+    fit_table = pd.DataFrame(fit_rows)
+    display(fit_table.round(4))
+
+    fig, ax = plt.subplots(figsize=(8.6, 6.4))
+    color_map = {2: "#1d4ed8", 3: "#d97706", 4: "#6d28d9"}
+
+    for k, part in combo_df.groupby("component_count"):
+        part = part.replace([np.inf, -np.inf], np.nan).dropna(
+            subset=["static_saving_vs_base", "dynamic_saving_vs_base"]
+        )
+        if part.empty:
+            continue
+        ax.scatter(
+            part["static_saving_vs_base"],
+            part["dynamic_saving_vs_base"],
+            s=36,
+            alpha=0.55,
+            color=color_map.get(k, "#0f766e"),
+            edgecolor="white",
+            linewidth=0.35,
+            label=f"{k} ECMs",
+        )
+
+    if len(x_fit) >= 2:
+        x_grid = np.linspace(np.min(x_fit), np.max(x_fit), 250)
+        if lin_fit is not None:
+            ax.plot(
+                x_grid,
+                np.polyval(lin_fit["coef"], x_grid),
+                color="#111827",
+                linewidth=2.1,
+                label=f"Linear fit (R²={lin_fit['r2']:.3f})",
+            )
+        if quad_fit is not None:
+            ax.plot(
+                x_grid,
+                np.polyval(quad_fit["coef"], x_grid),
+                color="#dc2626",
+                linewidth=1.9,
+                linestyle="--",
+                label=f"Quadratic fit (R²={quad_fit['r2']:.3f})",
+            )
+        ax.plot(x_grid, x_grid, color="#6b7280", linewidth=1.2, linestyle=":", label="1:1 line")
+
+    ax.set_title("Combined ECM Scenarios: Static vs Dynamic Relation", fontsize=14, pad=10)
+    ax.set_xlabel("Static saving vs baseline")
+    ax.set_ylabel("Dynamic saving vs baseline")
+    ax.grid(alpha=0.25)
+    ax.legend(frameon=False)
+    plt.tight_layout()
+    plt.show()
 ```
 
-## Largest Scenario-Level Gaps
+## Additivity Check For ECM Combinations (Interaction)
 
 ```{python}
-top_gaps = (
-    dynamic_cmp.assign(abs_gap=lambda d: d["saving_gap_dynamic_minus_static"].abs())
-    .sort_values("abs_gap", ascending=False)
-    .loc[
-        :,
+single_df = dynamic_cmp.loc[
+    dynamic_cmp["component_count"] == 1,
+    ["uuid", "components", "dynamic_saving_vs_base", "static_saving_vs_base"],
+].copy()
+
+if single_df.empty:
+    print("No single-ECM rows were found, so additivity could not be tested.")
+else:
+    single_df["component"] = single_df["components"].map(lambda c: c[0] if c else np.nan)
+    single_dyn = single_df.pivot_table(index="uuid", columns="component", values="dynamic_saving_vs_base", aggfunc="mean")
+    single_sta = single_df.pivot_table(index="uuid", columns="component", values="static_saving_vs_base", aggfunc="mean")
+
+    combo_rows = dynamic_cmp.loc[
+        dynamic_cmp["component_count"] >= 2,
+        ["uuid", "scenario", "components", "component_count", "dynamic_saving_vs_base", "static_saving_vs_base"],
+    ].copy()
+
+    expected_dyn = []
+    expected_sta = []
+    valid_mask = []
+    for _, row in combo_rows.iterrows():
+        uid = row["uuid"]
+        comps = row["components"]
+        if uid not in single_dyn.index or uid not in single_sta.index:
+            expected_dyn.append(np.nan)
+            expected_sta.append(np.nan)
+            valid_mask.append(False)
+            continue
+        dyn_vals = [single_dyn.at[uid, c] if c in single_dyn.columns else np.nan for c in comps]
+        sta_vals = [single_sta.at[uid, c] if c in single_sta.columns else np.nan for c in comps]
+        if any(pd.isna(v) for v in dyn_vals) or any(pd.isna(v) for v in sta_vals):
+            expected_dyn.append(np.nan)
+            expected_sta.append(np.nan)
+            valid_mask.append(False)
+            continue
+        expected_dyn.append(float(np.sum(dyn_vals)))
+        expected_sta.append(float(np.sum(sta_vals)))
+        valid_mask.append(True)
+
+    combo_rows["expected_dynamic_additive"] = expected_dyn
+    combo_rows["expected_static_additive"] = expected_sta
+    combo_rows["dynamic_interaction"] = combo_rows["dynamic_saving_vs_base"] - combo_rows["expected_dynamic_additive"]
+    combo_rows["static_interaction"] = combo_rows["static_saving_vs_base"] - combo_rows["expected_static_additive"]
+    combo_rows = combo_rows.loc[valid_mask].replace([np.inf, -np.inf], np.nan).dropna(
+        subset=["dynamic_interaction", "static_interaction"]
+    ).copy()
+
+    if combo_rows.empty:
+        print("No building had all single-ECM references needed for additivity comparison.")
+    else:
+        ix = combo_rows["static_interaction"].to_numpy()
+        iy = combo_rows["dynamic_interaction"].to_numpy()
+        fit, ix_fit, iy_fit = safe_polyfit(ix, iy, degree=1)
+        r2 = fit["r2"] if fit is not None else np.nan
+
+        interaction_summary = (
+            combo_rows.groupby("component_count", as_index=False)
+            .agg(
+                rows=("uuid", "count"),
+                mean_dynamic_interaction=("dynamic_interaction", "mean"),
+                mean_static_interaction=("static_interaction", "mean"),
+            )
+            .sort_values("component_count")
+        )
+        display(interaction_summary.round(4))
+
+        fig, ax = plt.subplots(figsize=(8.6, 6.4))
+        for k, part in combo_rows.groupby("component_count"):
+            part = part.replace([np.inf, -np.inf], np.nan).dropna(
+                subset=["static_interaction", "dynamic_interaction"]
+            )
+            if part.empty:
+                continue
+            ax.scatter(
+                part["static_interaction"],
+                part["dynamic_interaction"],
+                s=35,
+                alpha=0.55,
+                color={2: "#2563eb", 3: "#ea580c", 4: "#7c3aed"}.get(k, "#0f766e"),
+                edgecolor="white",
+                linewidth=0.35,
+                label=f"{k} ECMs",
+            )
+
+        if fit is not None and len(ix_fit) >= 2:
+            xg = np.linspace(np.min(ix_fit), np.max(ix_fit), 250)
+            ax.plot(xg, np.polyval(fit["coef"], xg), color="#111827", linewidth=2.0, label=f"Linear fit (R²={r2:.3f})")
+        ax.axhline(0, color="#6b7280", linestyle="--", linewidth=1.1)
+        ax.axvline(0, color="#6b7280", linestyle="--", linewidth=1.1)
+        ax.set_title("Interaction (Non-Additive Effect): Static vs Dynamic", fontsize=14, pad=10)
+        ax.set_xlabel("Static interaction = actual combo - sum(single ECM static)")
+        ax.set_ylabel("Dynamic interaction = actual combo - sum(single ECM dynamic)")
+        ax.grid(alpha=0.25)
+        ax.legend(frameon=False)
+        plt.tight_layout()
+        plt.show()
+```
+
+## Building-Level 5x2 Panels (10 Buildings Per Page)
+
+```{python}
+def scenario_short_label(scenario):
+    comps = scenario_to_components(scenario)
+    if not comps:
+        return scenario
+    return "+".join(component_short[c] for c in comps if c in component_short)
+
+
+def plot_building_pages(data, nrows=5, ncols=2):
+    if data.empty:
+        print("No building-level rows available.")
+        return
+
+    panel_size = nrows * ncols
+
+    scenario_order = (
+        data[["scenario"]]
+        .drop_duplicates()
+        .assign(
+            components=lambda d: d["scenario"].map(scenario_to_components),
+            component_count=lambda d: d["components"].map(len),
+            scenario_label=lambda d: d["scenario"].map(scenario_short_label),
+        )
+        .sort_values(["component_count", "scenario_label", "scenario"])
+    )
+    ordered_scenarios = scenario_order["scenario"].tolist()
+    scenario_label_map = dict(
+        zip(scenario_order["scenario"], scenario_order["scenario_label"])
+    )
+
+    building_index = (
+        data[["uuid", "building_name"]]
+        .drop_duplicates(subset=["uuid"])
+        .assign(
+            building_display=lambda d: d["building_name"]
+            .fillna(d["uuid"])
+            .astype(str)
+            .str.strip()
+        )
+        .sort_values("building_display")
+        .reset_index(drop=True)
+    )
+
+    building_records = building_index[["uuid", "building_display"]].to_dict("records")
+    pages = int(np.ceil(len(building_records) / panel_size))
+
+    for page in range(pages):
+        start = page * panel_size
+        end = min((page + 1) * panel_size, len(building_records))
+        batch = building_records[start:end]
+
+        fig, axes = plt.subplots(nrows, ncols, figsize=(32, 40), sharey=True)
+        axes = np.array(axes).reshape(-1)
+
+        for i, rec in enumerate(batch):
+            uuid = rec["uuid"]
+            building_display = rec["building_display"]
+            ax = axes[i]
+            bld = data.loc[data["uuid"] == uuid, ["scenario", "dynamic_saving_vs_base", "static_saving_vs_base"]].copy()
+            bld["scenario"] = pd.Categorical(bld["scenario"], categories=ordered_scenarios, ordered=True)
+            bld = bld.sort_values("scenario")
+
+            x = np.arange(len(bld))
+            bar_w = 0.42
+
+            dyn_bars = ax.bar(
+                x - bar_w / 2,
+                bld["dynamic_saving_vs_base"],
+                width=bar_w,
+                color=DYNAMIC_FILL,
+                edgecolor=DYNAMIC_EDGE,
+                label="Dynamic" if i == 0 else None,
+            )
+            sta_bars = ax.bar(
+                x + bar_w / 2,
+                bld["static_saving_vs_base"],
+                width=bar_w,
+                color=STATIC_FILL,
+                edgecolor=STATIC_EDGE,
+                label="Static" if i == 0 else None,
+            )
+            ax.margins(y=0.22)
+            add_bar_labels(ax, dyn_bars, fmt="{:.1f}", fontsize=12, rotation=90)
+            add_bar_labels(ax, sta_bars, fmt="{:.1f}", fontsize=12, rotation=90)
+
+            tick_labels = [scenario_label_map.get(s, s) for s in bld["scenario"].astype(str)]
+            ax.set_xticks(x)
+            ax.set_xticklabels(tick_labels, rotation=30, ha="right", fontsize=15)
+            ax.tick_params(axis="y", labelsize=14)
+            if i % ncols == 0:
+                ax.set_ylabel("TEDI Savings(kWh/m2.y )", fontsize=20)
+            ax.set_title(f"{building_display}", fontsize=19, pad=10)
+            ax.grid(axis="y", linestyle="--", alpha=0.25)
+
+        for j in range(len(batch), len(axes)):
+            axes[j].axis("off")
+
+        fig.suptitle(
+            f"Dynamic vs Static Savings by Building (Page {page + 1}/{pages}, 5x2 panels)",
+            fontsize=30,
+            y=0.995,
+        )
+        fig.text(
+            0.5,
+            0.01,
+            "Scenario labels: F=Facade, W=Window, R=Roof, HR=Heat Recovery",
+            ha="center",
+            fontsize=18,
+        )
+        handles, labels = axes[0].get_legend_handles_labels()
+        if handles:
+            fig.legend(
+                handles,
+                labels,
+                loc="upper center",
+                ncol=2,
+                frameon=False,
+                bbox_to_anchor=(0.5, 0.975),
+                fontsize=18,
+            )
+        plt.tight_layout(rect=[0.02, 0.03, 1, 0.945])
+        plt.show()
+
+
+plot_building_pages(dynamic_cmp, nrows=5, ncols=2)
+```
+
+## Saving vs Area (Static And Dynamic In Separate Plots)
+
+```{python}
+combo_area_df = dynamic_cmp.loc[
+    (dynamic_cmp["component_count"] >= 2) & dynamic_cmp["building_area_m2"].notna(),
+    ["uuid", "scenario", "component_count", "building_area_m2", "dynamic_saving_vs_base", "static_saving_vs_base"],
+].replace([np.inf, -np.inf], np.nan).dropna(
+    subset=["building_area_m2", "dynamic_saving_vs_base", "static_saving_vs_base"]
+)
+
+if combo_area_df.empty:
+    print("No combined-ECM rows with area + saving values were found.")
+else:
+    print(f"Rows used for area-relation analysis (combined ECMs): {len(combo_area_df):,}")
+```
+
+```{python}
+def plot_saving_area_relation(df, y_col, title, point_color, point_edge):
+    fig, ax = plt.subplots(figsize=(9.2, 6.5))
+    x = df["building_area_m2"].to_numpy()
+    y = df[y_col].to_numpy()
+
+    # Scatter by component count (2-ECM, 3-ECM, ...)
+    color_map = {2: point_color, 3: "#ea580c", 4: "#7c3aed"}
+    for k, part in df.groupby("component_count"):
+        ax.scatter(
+            part["building_area_m2"],
+            part[y_col],
+            s=34,
+            alpha=0.55,
+            color=color_map.get(k, "#0f766e"),
+            edgecolor="white",
+            linewidth=0.3,
+            label=f"{k} ECMs",
+        )
+
+    # Fits
+    lin_fit, x_fit_lin, _ = safe_polyfit(x, y, degree=1)
+    quad_fit, x_fit_quad, _ = safe_polyfit(x, y, degree=2)
+
+    x_min = np.nanmin(x) if len(x) else 0.0
+    x_max = np.nanmax(x) if len(x) else 1.0
+    if np.isfinite(x_min) and np.isfinite(x_max) and x_max > x_min:
+        xg = np.linspace(x_min, x_max, 240)
+        if lin_fit is not None and len(x_fit_lin) >= 2:
+            ax.plot(
+                xg,
+                np.polyval(lin_fit["coef"], xg),
+                color="#111827",
+                linewidth=2.0,
+                label=f"Linear fit (R²={lin_fit['r2']:.3f})",
+            )
+        if quad_fit is not None and len(x_fit_quad) >= 3:
+            ax.plot(
+                xg,
+                np.polyval(quad_fit["coef"], xg),
+                color="#dc2626",
+                linewidth=1.9,
+                linestyle="--",
+                label=f"Quadratic fit (R²={quad_fit['r2']:.3f})",
+            )
+
+    corr = pd.Series(x).corr(pd.Series(y))
+    ax.set_title(f"{title}\nPearson r = {corr:.3f}" if pd.notna(corr) else title, fontsize=14, pad=10)
+    ax.set_xlabel("Building area (m²)")
+    ax.set_ylabel("Saving vs baseline (kWh/m2.y)")
+    ax.grid(alpha=0.25)
+    ax.legend(frameon=False)
+    plt.tight_layout()
+    plt.show()
+
+    return {
+        "Linear R²": (lin_fit["r2"] if lin_fit is not None else np.nan),
+        "Quadratic R²": (quad_fit["r2"] if quad_fit is not None else np.nan),
+        "Pearson r": corr,
+        "Rows": len(df),
+    }
+
+
+if combo_area_df.empty:
+    print("No data to plot.")
+else:
+    static_stats = plot_saving_area_relation(
+        combo_area_df,
+        y_col="static_saving_vs_base",
+        title="Static: Saving vs Building Area (Combined ECMs)",
+        point_color="#C06C84",
+        point_edge="#8E4D63",
+    )
+    dynamic_stats = plot_saving_area_relation(
+        combo_area_df,
+        y_col="dynamic_saving_vs_base",
+        title="Dynamic: Saving vs Building Area (Combined ECMs)",
+        point_color="#2D6A9F",
+        point_edge="#1E4F78",
+    )
+
+    relation_summary = pd.DataFrame(
         [
-            "scenario",
-            "uuid",
-            "dynamic_saving_vs_base",
-            "static_saving_vs_base",
-            "saving_gap_dynamic_minus_static",
-        ],
-    ]
-    .head(15)
-)
-
-top_gaps["scenario"] = top_gaps["scenario"].map(scenario_label).fillna(top_gaps["scenario"])
-top_gaps.rename(
-    columns={
-        "scenario": "ECM scenario",
-        "dynamic_saving_vs_base": "Dynamic saving vs SvB_Base",
-        "static_saving_vs_base": "Static saving vs SvB_Base",
-        "saving_gap_dynamic_minus_static": "Dynamic - Static",
-    },
-    inplace=True,
-)
-
-top_gaps.round(2)
+            {"Dataset": "Static", **static_stats},
+            {"Dataset": "Dynamic", **dynamic_stats},
+        ]
+    )
+    display(relation_summary.round(4))
 ```
-
-## Assumptions
-
-1. Dynamic heat-loss saving is computed per scenario/building as `(SvB_Base - Scenario)` for:
-   - `WindowLoss`
-   - `WallLoss`
-   - `TotalLoss = WindowLoss + WallLoss`
-2. Static heat-loss saving is estimated by mapping columns to ECM components:
-   - Roof insul. -> `Wind Insulation 20 cm new insulation`
-   - Facade insul. -> `Facade insulation 10 cm new insulation`
-   - Window insul. -> `Third window`
-3. Combination scenarios in Static are approximated as the sum of mapped single-component savings.
-4. Static values are converted to saving magnitude (absolute value), then compared against the same `SvB_Base` heat-loss reference.

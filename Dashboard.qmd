@@ -1,0 +1,297 @@
+---
+title: "SvB Building Stock Dashboard"
+format:
+  html:
+    toc: true
+    code-fold: false
+    smooth-scroll: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{python}
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
+from IPython.display import HTML, display
+```
+
+```{python}
+# ----------------------------
+# Load and prepare data
+# ----------------------------
+df_raw = pd.read_csv("AggData.csv")
+
+required_cols = ["BldYear", "Atemp", "EnergyClass", "nbFloor", "PrimEnergy"]
+missing_cols = [c for c in required_cols if c not in df_raw.columns]
+if missing_cols:
+    raise ValueError(f"AggData.csv is missing required columns: {missing_cols}")
+
+df = df_raw.copy()
+for col in ["BldYear", "Atemp", "nbFloor", "PrimEnergy"]:
+    df[col] = pd.to_numeric(df[col], errors="coerce")
+
+df["EnergyClass"] = df["EnergyClass"].astype(str).str.strip()
+df["EnergyClass"] = df["EnergyClass"].replace({"": "Unknown", "nan": "Unknown", "None": "Unknown"})
+
+missing_summary = pd.DataFrame(
+    {
+        "Metric": [
+            "Missing/invalid construction year",
+            "Missing/invalid heated area",
+            "Missing/invalid number of floors",
+            "Missing primary energy",
+        ],
+        "Count": [
+            ((df["BldYear"].isna()) | (df["BldYear"] <= 0)).sum(),
+            ((df["Atemp"].isna()) | (df["Atemp"] <= 0)).sum(),
+            ((df["nbFloor"].isna()) | (df["nbFloor"] <= 0)).sum(),
+            (df["PrimEnergy"].isna()).sum(),
+        ],
+    }
+)
+
+# analysis-ready set (strict but transparent)
+df_clean = df.copy()
+df_clean = df_clean[(df_clean["BldYear"].notna()) & (df_clean["BldYear"] > 0)]
+df_clean = df_clean[(df_clean["Atemp"].notna()) & (df_clean["Atemp"] > 0)]
+df_clean = df_clean[(df_clean["nbFloor"].notna()) & (df_clean["nbFloor"] > 0)]
+df_clean = df_clean[df_clean["PrimEnergy"].notna()]
+
+df_clean["EnergyClass"] = df_clean["EnergyClass"].replace({"nan": "Unknown"})
+
+bins = [1900, 1960, 1975, 1990, 2005, 2030]
+labels = ["<1960", "1960-1975", "1976-1990", "1991-2005", "2006+"]
+df_clean["ConstructionPeriod"] = pd.cut(df_clean["BldYear"], bins=bins, labels=labels, right=False)
+
+
+def fmt_int(x):
+    return f"{int(round(x)):,}"
+
+
+def fmt_float(x, digits=1):
+    return f"{x:,.{digits}f}"
+```
+
+```{python}
+# ----------------------------
+# Dashboard style + KPI cards
+# ----------------------------
+display(
+    HTML(
+        """
+<style>
+.db-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.db-card {
+  border: 1px solid #dbe4f2;
+  background: linear-gradient(180deg, #ffffff, #f7faff);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+.db-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+  font-weight: 700;
+}
+.db-value {
+  margin-top: 6px;
+  font-size: 24px;
+  line-height: 1.15;
+  color: #0f172a;
+  font-weight: 800;
+}
+.db-note {
+  margin-top: 4px;
+  color: #475569;
+  font-size: 12px;
+}
+</style>
+"""
+    )
+)
+
+n_total = len(df)
+n_clean = len(df_clean)
+share_clean = 100 * n_clean / n_total if n_total else 0
+median_pe = float(df_clean["PrimEnergy"].median()) if n_clean else np.nan
+median_area = float(df_clean["Atemp"].median()) if n_clean else np.nan
+median_year = float(df_clean["BldYear"].median()) if n_clean else np.nan
+
+cards_html = f"""
+<div class="db-grid">
+  <div class="db-card">
+    <div class="db-label">Buildings In Source</div>
+    <div class="db-value">{fmt_int(n_total)}</div>
+    <div class="db-note">Rows loaded from AggData.csv</div>
+  </div>
+  <div class="db-card">
+    <div class="db-label">Analysis-Ready Buildings</div>
+    <div class="db-value">{fmt_int(n_clean)}</div>
+    <div class="db-note">{fmt_float(share_clean, 1)}% after quality filters</div>
+  </div>
+  <div class="db-card">
+    <div class="db-label">Median Primary Energy</div>
+    <div class="db-value">{fmt_float(median_pe, 1)}</div>
+    <div class="db-note">kWh/m2.y</div>
+  </div>
+  <div class="db-card">
+    <div class="db-label">Median Heated Area</div>
+    <div class="db-value">{fmt_int(median_area)}</div>
+    <div class="db-note">m2</div>
+  </div>
+  <div class="db-card">
+    <div class="db-label">Median Construction Year</div>
+    <div class="db-value">{fmt_int(median_year)}</div>
+    <div class="db-note">Based on valid year records</div>
+  </div>
+</div>
+"""
+display(HTML(cards_html))
+```
+
+## Data Quality Snapshot
+
+```{python}
+missing_summary
+```
+
+## Construction Timeline
+
+```{python}
+plt.style.use("seaborn-v0_8-whitegrid")
+fig, ax = plt.subplots(figsize=(10, 4.8))
+ax.hist(df_clean["BldYear"], bins=28, color="#60a5fa", edgecolor="#1d4ed8", alpha=0.85)
+ax.set_title("Building Construction Year Distribution", fontsize=13, weight="bold")
+ax.set_xlabel("Construction Year")
+ax.set_ylabel("Number of Buildings")
+ax.yaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{int(x):,}"))
+ax.grid(axis="y", linestyle="--", alpha=0.25)
+plt.tight_layout()
+plt.show()
+```
+
+## Energy Intensity Trend
+
+```{python}
+fig, ax = plt.subplots(figsize=(10, 5.2))
+ax.scatter(
+    df_clean["BldYear"],
+    df_clean["PrimEnergy"],
+    s=18,
+    alpha=0.35,
+    color="#2563eb",
+    edgecolors="none",
+)
+
+trend = (
+    df_clean.sort_values("BldYear")
+    .groupby("BldYear", as_index=False)["PrimEnergy"]
+    .median()
+    .rolling(7, on="BldYear", min_periods=1)
+    .mean()
+)
+ax.plot(trend["BldYear"], trend["PrimEnergy"], color="#ef4444", linewidth=2.2, label="7-year rolling median")
+
+ax.set_title("Primary Energy vs Construction Year", fontsize=13, weight="bold")
+ax.set_xlabel("Construction Year")
+ax.set_ylabel("Primary Energy (kWh/m2.y)")
+ax.legend(frameon=True)
+ax.grid(alpha=0.22)
+plt.tight_layout()
+plt.show()
+```
+
+## Energy Class Profile
+
+```{python}
+order = ["A", "B", "C", "D", "E", "F", "G", "Unknown"]
+energy_counts = (
+    df_clean["EnergyClass"]
+    .where(df_clean["EnergyClass"].isin(order), "Unknown")
+    .value_counts()
+    .reindex(order, fill_value=0)
+)
+
+fig, ax = plt.subplots(figsize=(9.2, 4.8))
+bars = ax.bar(energy_counts.index, energy_counts.values, color="#93c5fd", edgecolor="#1d4ed8", linewidth=1.0)
+ax.set_title("Building Count by Energy Class", fontsize=13, weight="bold")
+ax.set_xlabel("Energy Class")
+ax.set_ylabel("Number of Buildings")
+ax.yaxis.set_major_formatter(FuncFormatter(lambda x, _: f"{int(x):,}"))
+ax.grid(axis="y", linestyle="--", alpha=0.2)
+
+for b in bars:
+    h = b.get_height()
+    ax.text(b.get_x() + b.get_width() / 2, h + max(1, h * 0.01), f"{int(h):,}", ha="center", va="bottom", fontsize=9)
+
+plt.tight_layout()
+plt.show()
+```
+
+## Construction Period Comparison
+
+```{python}
+period_stats = (
+    df_clean.groupby("ConstructionPeriod", observed=False)["PrimEnergy"]
+    .agg(["count", "median", "mean"])
+    .reset_index()
+)
+period_stats = period_stats.rename(columns={"count": "Buildings", "median": "Median PrimEnergy", "mean": "Mean PrimEnergy"})
+period_stats
+```
+
+```{python}
+plot_periods = labels
+box_data = [df_clean.loc[df_clean["ConstructionPeriod"] == p, "PrimEnergy"].dropna() for p in plot_periods]
+
+fig, ax = plt.subplots(figsize=(9.8, 5))
+bp = ax.boxplot(box_data, patch_artist=True, labels=plot_periods, showfliers=False)
+
+for patch in bp["boxes"]:
+    patch.set_facecolor("#dbeafe")
+    patch.set_edgecolor("#1d4ed8")
+for med in bp["medians"]:
+    med.set_color("#dc2626")
+    med.set_linewidth(1.8)
+
+ax.set_title("Primary Energy Distribution by Construction Period", fontsize=13, weight="bold")
+ax.set_xlabel("Construction Period")
+ax.set_ylabel("Primary Energy (kWh/m2.y)")
+ax.grid(axis="y", linestyle="--", alpha=0.22)
+plt.tight_layout()
+plt.show()
+```
+
+## Floors And Area Overview
+
+```{python}
+fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
+
+floor_counts = df_clean["nbFloor"].round().astype(int).clip(lower=1).value_counts().sort_index()
+axes[0].bar(floor_counts.index, floor_counts.values, color="#bfdbfe", edgecolor="#1e40af")
+axes[0].set_title("Building Count by Number of Floors", fontsize=12, weight="bold")
+axes[0].set_xlabel("Number of Floors")
+axes[0].set_ylabel("Buildings")
+axes[0].grid(axis="y", linestyle="--", alpha=0.2)
+
+axes[1].hist(df_clean["Atemp"], bins=28, color="#86efac", edgecolor="#15803d", alpha=0.85)
+axes[1].set_title("Heated Area Distribution", fontsize=12, weight="bold")
+axes[1].set_xlabel("Atemp (m2)")
+axes[1].set_ylabel("Buildings")
+axes[1].grid(axis="y", linestyle="--", alpha=0.2)
+
+plt.tight_layout()
+plt.show()
+```
+
